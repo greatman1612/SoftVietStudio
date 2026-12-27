@@ -76,12 +76,12 @@ class StudioIntegration(TestCase):
         self.app.editor.edit_modified(True)
         self.app.count_text()
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.5.0")
-        self.assertIn("2.5.0",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.5.1")
+        self.assertIn("2.5.1",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
         with patch("tkinter.messagebox.showinfo") as info:
             self.app.about()
-            self.assertIn("2.5.0",info.call_args.args[1])
+            self.assertIn("2.5.1",info.call_args.args[1])
         self.text("Xin chao")
         self.app.speed.set("1.50")
         self.assertEqual(self.app.render(),"break")

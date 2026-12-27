@@ -13,8 +13,11 @@ if [[ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == 1 && "
 fi
 os_major="$(/usr/bin/sw_vers -productVersion | cut -d. -f1)"
 [[ "$os_major" -ge 14 ]] || { echo "Cần macOS Sonoma 14 trở lên."; exit 1; }
-mkdir -p "$root/versions" "$root/data" "$root/logs"
+[[ ! -L "$root" ]] || { echo "Studio home must not be a symlink."; exit 1; }
+mkdir -p "$root"
 root="$(cd "$root" && pwd -P)"
+[[ ! -L "$root/versions" && ! -L "$root/data" && ! -L "$root/logs" && ! -L "$root/current" && ! -L "$root/previous" ]] || { echo "Studio directories/pointers must not be symlinks."; exit 1; }
+mkdir -p "$root/versions" "$root/data" "$root/logs"
 [[ ! -L "$root/versions" && ! -L "$root/data" ]] || { echo "Thư mục dữ liệu không được là symlink."; exit 1; }
 lock="$root/.setup-lock"
 if ! mkdir "$lock" 2>/dev/null; then
@@ -26,7 +29,7 @@ exec > >(tee -a "$log") 2>&1
 trap 'echo "Cài chưa hoàn tất. Bản đang dùng và dữ liệu cũ được giữ. Nhật ký: $log"' ERR
 disk_kb="$(df -Pk "$root" | awk 'END {print $4}')"
 [[ "$disk_kb" -ge 8388608 ]] || { echo "Cần ít nhất 8 GiB trống để cài phiên bản mới."; exit 1; }
-echo "Soft Việt Studio 2.5.0 macOS · $arch · CPU ONNX"
+echo "Soft Việt Studio 2.5.1 macOS · $arch · CPU ONNX"
 echo "RAM: $(/usr/sbin/sysctl -n hw.memsize) bytes. Nhật ký: $log"
 english="${SOFTVIET_INSTALL_ENGLISH:-}"
 if [[ -z "$english" && "$headless" == 0 ]]; then
@@ -34,9 +37,10 @@ if [[ -z "$english" && "$headless" == 0 ]]; then
  [[ "$english" == "Cài cả tiếng Anh" ]] && english=1 || english=0
 fi
 english="${english:-0}"
-candidate="$(mktemp -d "$root/versions/2.5.0-${arch}-XXXXXXXX")"
+candidate="$(mktemp -d "$root/versions/2.5.1-${arch}-XXXXXXXX")"
 case "$candidate" in "$root/versions/"*) ;; *) echo "Đường dẫn cài không hợp lệ"; exit 1;; esac
 cp -R "$resources/app" "$candidate/app"
+cp "$resources/maintenance.py" "$candidate/maintenance.py"
 meta="$resources/python-runtime.json"
 /usr/bin/plutil -convert xml1 -o "$candidate/runtime.plist" "$meta"
 url="$(/usr/libexec/PlistBuddy -c "Print :$arch:url" "$candidate/runtime.plist")"
@@ -65,12 +69,15 @@ kokoro="$candidate/kokoro-unavailable"
 old=""
 if [[ -f "$root/current" ]]; then
  IFS= read -r old < "$root/current" || true
- case "$old" in "$root/versions/"*) ;; *) old="";; esac
+ if [[ "$old" != "$root/versions/$(basename "$old")" || ! -d "$old" || -L "$old" || ! -f "$old/version" || -L "$old/version" || ! -x "$old/venv/bin/python" ]]; then old=""; fi
 fi
-if [[ -n "$old" && -f "$old/kokoro-path" ]]; then
+if [[ -n "$old" && -f "$old/kokoro-path" && ! -L "$old/kokoro-path" ]]; then
  IFS= read -r prior < "$old/kokoro-path" || true
- case "${prior:-}" in "$root/versions/"*)
-  if "$py" "$candidate/app/vieneu_studio.py" --data-dir "$root/data" --kokoro-data-dir "$prior" --smoke-english; then kokoro="$prior"; fi ;;
+ case "${prior:-}" in "$root/versions/"*/kokoro)
+  owner="$(dirname "$prior")"
+  if [[ "$owner" == "$root/versions/$(basename "$owner")" && -d "$prior" && ! -L "$prior" && ! -L "$owner" && "$(cd "$prior" && pwd -P)" == "$prior" ]]; then
+   if "$py" "$candidate/app/vieneu_studio.py" --data-dir "$root/data" --kokoro-data-dir "$prior" --smoke-english; then kokoro="$prior"; fi
+  fi ;;
  esac
 fi
 if [[ "$kokoro" == "$candidate/kokoro-unavailable" && "$english" == 1 ]]; then
@@ -82,7 +89,15 @@ if [[ "$kokoro" == "$candidate/kokoro-unavailable" && "$english" == 1 ]]; then
  fi
 fi
 printf '%s\n' "$kokoro" > "$candidate/kokoro-path"
-printf '%s\n' '2.5.0-macos' > "$candidate/version"
+printf '%s\n' '2.5.1-macos' > "$candidate/version"
+printf '{"schema":1,"product":"vn.softviet.studio","release":"2.5.1","arch":"%s","name":"%s","verified":true}\n' "$arch" "$(basename "$candidate")" > "$candidate/.softviet-owned.json"
+# Keep the previous verified installation available for manual rollback and maintenance.
+# Updating the previous pointer before the atomic current switch is conservative on interruption:
+# if activation is interrupted, both pointers may still refer to the old current.
+if [[ -n "$old" ]]; then
+ printf '%s\n' "$old" > "$root/previous.tmp.$$"
+ mv -f "$root/previous.tmp.$$" "$root/previous"
+fi
 echo "[5/5] Kích hoạt bản đã qua kiểm thử. Bản cũ và data không bị xóa."
 printf '%s\n' "$candidate" > "$root/current.tmp.$$"
 mv -f "$root/current.tmp.$$" "$root/current"

@@ -1,4 +1,4 @@
-"""Deterministic, explicit installer payload for Soft Việt Studio 2.5."""
+"""Deterministic, explicit installer payload for Soft Việt Studio 2.5.1."""
 from pathlib import Path
 import zipfile, hashlib, json
 
@@ -39,5 +39,5 @@ with zipfile.ZipFile(root / "installer" / "payload.zip", "w", zipfile.ZIP_DEFLAT
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, blob)
         manifest.append({"path": name, "bytes": len(blob), "sha256": hashlib.sha256(blob).hexdigest()})
-(root / "installer" / "payload-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
+(root / "installer" / "payload-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8", newline="\n")
 print("Packaged", len(files), "whitelisted app files.")

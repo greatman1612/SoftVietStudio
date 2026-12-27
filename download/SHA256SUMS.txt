@@ -1,2 +1,5 @@
+# Legacy 2.4.1 only; not valid for Windows/macOS 2.5.x.
+# Current release assets and checksums: https://github.com/greatman1612/SoftVietStudio/releases/latest
+# Archived at https://github.com/greatman1612/SoftVietStudio/releases/tag/v2.4.1
 d4789c3092706527b827af39c3bbae92e66f505ae8148435fc865fe942f187a1  SoftViet-Studio-2.4.1-Hotfix.zip
 a2b9f16d860d2c639bdca32810cae1b59b57ef80d3ee23c210f2f18e95c67a2c  SoftViet-Studio-Setup-2.4.1.exe

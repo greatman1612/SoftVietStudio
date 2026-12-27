@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -84,6 +84,56 @@ namespace SoftVietSetup {
     File.WriteAllText(race,"external change");try{ActivationTransaction.Recover(raceRoot,raceFolders,Silent);throw new Exception("expected safe recovery refusal");}catch(IOException){}
     Assert(File.ReadAllText(race)=="external change"&&File.ReadAllText(raceState)=="old state"&&Directory.Exists(ActivationTransaction.Pending(raceRoot)),"recovery overwrote unknown change or discarded recovery journal");
     report.Add("PASS externally modified shortcut is never overwritten during recovery; pending journal preserved.");
+    // Crash before transaction.id is complete, and no journal, is recoverable without touching active state.
+    string orphanRoot=Path.Combine(basePath,"orphan-root");Directory.CreateDirectory(orphanRoot);
+    string orphanState=Path.Combine(orphanRoot,"installed.json");File.WriteAllText(orphanState,"keep");
+    foreach(string raw in new[]{null,"","broken-guid"}){
+     string pending=ActivationTransaction.Pending(orphanRoot);Directory.CreateDirectory(pending);
+     if(raw!=null)File.WriteAllText(Path.Combine(pending,"transaction.id"),raw);
+     File.WriteAllText(Path.Combine(pending,"fixture-evidence.txt"),"preserve");
+     ActivationTransaction.Recover(orphanRoot,folders,Silent);
+     Assert(!Directory.Exists(pending)&&File.ReadAllText(orphanState)=="keep","unprepared ID recovery failed");
+    }
+    string[] archives=Directory.GetDirectories(Path.Combine(orphanRoot,".setup-activation-history"));
+    Assert(archives.Length==3&&archives.All(p=>File.Exists(Path.Combine(p,"fixture-evidence.txt"))),"unprepared journal evidence not archived");
+    string badPending=ActivationTransaction.Pending(orphanRoot);Directory.CreateDirectory(badPending);
+    File.WriteAllText(Path.Combine(badPending,"transaction.id"),"");
+    File.WriteAllText(Path.Combine(badPending,"journal.bin"),"malformed durable journal");
+    try{ActivationTransaction.Recover(orphanRoot,folders,Silent);throw new Exception("malformed durable journal silently ignored");}catch(IOException){}
+    Assert(Directory.Exists(badPending)&&File.ReadAllText(orphanState)=="keep","malformed journal lost");
+    report.Add("PASS missing/empty/malformed unprepared transaction ID archived with evidence; malformed durable journal retained and fails explicitly.");
+
+    string cleanRoot=Path.Combine(basePath,"cleanup-root"),cleanLinks=Path.Combine(basePath,"cleanup-links");Directory.CreateDirectory(cleanRoot);Directory.CreateDirectory(cleanLinks);
+    File.WriteAllText(Path.Combine(cleanRoot,".softviet-install"),Program.Marker);
+    string cleanState=Path.Combine(cleanRoot,"installed.json");string[] cleanFolders={cleanLinks};
+    var names=new[]{"2.5.0-20261201-120000-000000000001","2.5.0-20261202-120000-000000000002","2.5.0-20261203-120000-000000000003","2.5.0-20261204-120000-000000000004","2.5.0-20261205-120000-000000000005","2.5.0-20261206-120000-000000000006","2.5.0-20261207-120000-000000000007","2.5.1-20261208-120000-000000000008","2.5.1-20261209-120000-000000000009","2.5.0-20261201-130000-000000000010"};
+    var releases=names.Select(n=>Path.Combine(cleanRoot,"versions",n)).ToArray();
+    foreach(string v in releases){Directory.CreateDirectory(Path.Combine(v,"app"));File.WriteAllText(Path.Combine(v,".setup-candidate"),Path.GetFileName(v));File.WriteAllText(Path.Combine(v,"app","vieneu_studio.py"),"fixture");}
+    Directory.CreateDirectory(Path.Combine(releases[2],"runtime"));Directory.CreateDirectory(Path.Combine(releases[3],"kokoro-model"));File.WriteAllText(Path.Combine(releases[4],"unknown.txt"),"user data");File.WriteAllText(Path.Combine(releases[9],".setup-candidate"),"foreign");
+    string dataRoot=Path.Combine(cleanRoot,"data");Directory.CreateDirectory(dataRoot);File.WriteAllText(Path.Combine(dataRoot,"private.wav"),"private");
+    Func<string,string,string> mkState=(r,k)=>new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string,object>{{"release_dir",r},{"app",Path.Combine(r,"app")},{"kokoro_data_dir",k},{"data_dir",dataRoot}});
+    File.WriteAllText(cleanState,mkState(releases[6],Path.Combine(releases[1],"kokoro")));
+    using(var tx=new ActivationTransaction(cleanRoot,cleanFolders,Silent)){tx.AddText(cleanState,mkState(releases[7],Path.Combine(releases[1],"kokoro")));tx.Commit(NoCancel,null);}
+    Func<string[]> refs=()=>new[]{Path.Combine(releases[5],"app","vieneu_studio.py")};
+    var cleanupPlan=VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.Scan(cleanRoot,cleanFolders,refs));
+    Assert(cleanupPlan.Count==10&&cleanupPlan.Count(x=>x.Deletable)==1&&cleanupPlan.Single(x=>x.Deletable).Path==releases[0],"cleanup plan protected incorrect releases");
+    // A changed process reference after preview blocks the selected deletion.
+    try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,()=>new[]{releases[0]},new[]{releases[0]}));throw new Exception("changed reference not protected");}catch(IOException){}
+    try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,refs,new[]{releases[0],releases[7]}));throw new Exception("protected mixed selection accepted");}catch(IOException){}
+    Assert(Directory.Exists(releases[0]),"unsafe selection deleted before validating all selected paths");
+    // Junctions are detected before any traversal, even when an owned directory points outside.
+    string link=Path.Combine(releases[0],"app","linked-user-data");
+    using(var proc=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe","/d /c mklink /J "+Program.Quote(link)+" "+Program.Quote(dataRoot)){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true})){proc.WaitForExit();Assert(proc.ExitCode==0,"junction fixture creation failed");}
+    Assert(!VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.Scan(cleanRoot,cleanFolders,refs)).Single(x=>x.Path==releases[0]).Deletable&&File.Exists(Path.Combine(dataRoot,"private.wav")),"linked path not protected");
+    try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,refs,new[]{releases[0]}));throw new Exception("junction selection accepted");}catch(IOException){}
+    Directory.Delete(link,false); // remove the fixture junction itself, never the target
+    using(var locked=new FileStream(Path.Combine(releases[0],"app","vieneu_studio.py"),FileMode.Open,FileAccess.Read,FileShare.None)){
+     try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,refs,new[]{releases[0]}));throw new Exception("locked release removal accepted");}catch(IOException){}
+    }
+    report.Add("PASS reparse junction and locked program file block deletion; external target/private audio untouched.");
+    string deletion=VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,refs,new[]{releases[0]}));
+    Assert(!Directory.Exists(releases[0])&&releases.Skip(1).All(Directory.Exists)&&File.ReadAllText(Path.Combine(dataRoot,"private.wav"))=="private","cleanup removed protected version or data");
+    report.Add("PASS opt-in cleanup lists one unused program release only; protects active/previous/referenced/runtime/model/unknown/newer candidates; rejects changed or mixed selection; removes selected old version only; keeps private data.");
     report.Add("PASS original foreign shortcut hash retained across all scenarios.");
     File.WriteAllLines(Path.Combine(basePath,"transaction-self-test.txt"),report.ToArray(),new UTF8Encoding(false));return 0;
    }catch(Exception ex){try{File.WriteAllText(Path.Combine(basePath,"transaction-self-test-error.txt"),String.Join(Environment.NewLine,report.ToArray())+Environment.NewLine+ex,new UTF8Encoding(false));}catch{}return 3;}

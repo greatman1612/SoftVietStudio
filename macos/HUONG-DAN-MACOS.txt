@@ -1,4 +1,4 @@
-SOFT VIỆT STUDIO 2.5.0 – macOS
+SOFT VIỆT STUDIO 2.5.1 – macOS
 Soft Việt Digital | softviet.vn | Zalo 0972.555.414
 
 Yêu cầu: macOS 14+ (Sonoma trở lên), Apple Silicon hoặc Intel theo danh sách
@@ -17,7 +17,16 @@ VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
    Nâng cấp giữ bản đang dùng cho tới khi bản mới qua kiểm thử. Sao lưu data
    trước khi thay máy hoặc gỡ. Nếu muốn thêm tiếng Anh sau, chạy lại
    Contents/Resources/install.command trong gói app.
-6. Bản Mac dùng chữ ký ad-hoc, CHƯA ký Developer ID và chưa notarized.
+6. Dọn phiên bản cũ (tùy chọn): không tự động xóa. Mở Terminal và chạy:
+   "/Applications/Soft Viet Studio.app/Contents/Resources/maintenance.command"
+   Chỉ liệt kê dung lượng ước tính GiB và dung lượng trống, không xóa. Sau khi
+   xóa được xác nhận sẽ báo dung lượng trống thực tế trước/sau.
+   Nếu muốn xóa đúng một bản được đánh dấu CÓ THỂ DỌN:
+   "/Applications/Soft Viet Studio.app/Contents/Resources/maintenance.command" --delete TÊN_PHIÊN_BẢN
+   Gõ đúng cụm từ xác nhận theo hướng dẫn. Bản đang dùng, bản dự phòng trước,
+   bản được Kokoro tham chiếu, bản có tiến trình hoặc chưa xác minh đều giữ lại.
+   Bản 2.5.0 cũ chưa có dấu nhận dạng bộ cài cũng được giữ. Không xóa thư mục data.
+7. Bản Mac dùng chữ ký ad-hoc, CHƯA ký Developer ID và chưa notarized.
    macOS có thể cảnh báo/không cho chạy; xác minh checksum và nguồn phân phối,
    không vô hiệu hóa Gatekeeper hoặc cơ chế bảo mật toàn hệ thống.
    Khi máy doanh nghiệp yêu cầu bản được notarize, liên hệ Soft Việt Digital.

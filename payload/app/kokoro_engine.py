@@ -83,7 +83,7 @@ def download(path, url, sha, size):
     total = 0
     h = hashlib.sha256()
     try:
-        req = urllib.request.Request(url, headers={"User-Agent":"SoftVietStudio/2.2"})
+        req = urllib.request.Request(url, headers={"User-Agent":"SoftVietStudio/2.5.1"})
         with urllib.request.urlopen(req, timeout=60) as response, tmp.open("wb") as out:
             for chunk in iter(lambda: response.read(1024*1024), b""):
                 total += len(chunk)
@@ -162,13 +162,48 @@ def voices(favorites=()):
 
 
 def preferences(data):
-    p = Path(data)/"kokoro-preferences.json"
+    """Read local preferences without rewriting a broken or partial file.
+
+    Each field is validated independently so one bad value cannot discard
+    unrelated valid favorites, voice selection, or playback speed.
+    """
+    p = Path(data) / "kokoro-preferences.json"
     try:
-        obj = json.loads(p.read_text(encoding="utf-8"))
-        return {"favorites":[s for s in obj.get("favorites",[]) if s in VOICE_IDS or s in CHILD_IDS],
-                "voice":obj.get("voice","af_heart"), "speed":float(obj.get("speed",1))}
-    except (OSError,ValueError,TypeError):
-        return {"favorites":[],"voice":"af_heart","speed":1.0}
+        obj = json.loads(p.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, TypeError, RecursionError):
+        obj = None
+    if not isinstance(obj, dict):
+        obj = {}
+
+    def known_voice(key):
+        return isinstance(key, str) and (key in VOICE_IDS or key in CHILD_IDS)
+
+    raw_favorites = obj.get("favorites")
+    favorites = []
+    if isinstance(raw_favorites, list):
+        # Preserve the original order; favorites represent a set of voice IDs.
+        seen = set()
+        for key in raw_favorites:
+            if known_voice(key) and key not in seen:
+                seen.add(key)
+                favorites.append(key)
+
+    voice = obj.get("voice")
+    if not known_voice(voice):
+        voice = "af_heart"
+
+    raw_speed = obj.get("speed", 1.0)
+    speed = 1.0
+    # Numeric strings were accepted by prior releases. Do not interpret
+    # booleans, containers, NaN or unbounded numbers as a user selection.
+    if isinstance(raw_speed, (int, float, str)) and not isinstance(raw_speed, bool):
+        try:
+            candidate = float(raw_speed)
+            if .65 <= candidate <= 1.50:
+                speed = candidate
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return {"favorites": favorites, "voice": voice, "speed": speed}
 
 
 def save_preferences(data, prefs):

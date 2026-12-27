@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -18,13 +18,13 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using System.Web.Script.Serialization;
-[assembly: AssemblyTitle("Soft Việt Studio 2.5 Setup")]
+[assembly: AssemblyTitle("Soft Việt Studio 2.5.1 Setup")]
 [assembly: AssemblyDescription("Soft Viet Digital - Vietnamese and English offline TTS installer")]
 [assembly: AssemblyCompany("Soft Việt Digital")]
-[assembly: AssemblyProduct("Soft Việt Studio 2.5 Multilingual - Soft Việt Digital")]
+[assembly: AssemblyProduct("Soft Việt Studio 2.5.1 Multilingual - Soft Việt Digital")]
 [assembly: AssemblyCopyright("Giao diện Soft Việt Digital; VieNeu-TTS: Phạm Nguyễn Ngọc Bảo; Kokoro-82M: hexgrad; sherpa-onnx (Apache-2.0)")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.1.0")]
+[assembly: AssemblyVersion("2.5.1.0")]
 namespace SoftVietSetup{
 static class Program{
  internal const string Marker="SoftVietDigital.VieNeuStudio";
@@ -92,14 +92,14 @@ sealed class Installer:Form{
  readonly Color Blue=Color.FromArgb(18,38,70),Teal=Color.FromArgb(12,127,137);
  readonly TextBox path=new TextBox(),logs=new TextBox();readonly ComboBox mode=new ComboBox();
  readonly Label hwLabel=new Label(),hint=new Label(),status=new Label();readonly ProgressBar bar=new ProgressBar();
- readonly Button install=new Button(),browse=new Button(),close=new Button();readonly CheckBox desktop=new CheckBox(),launch=new CheckBox(),english=new CheckBox();
+ readonly Button install=new Button(),browse=new Button(),close=new Button(),manageDisk=new Button();readonly CheckBox desktop=new CheckBox(),launch=new CheckBox(),english=new CheckBox();
  Hardware hw;bool busy,done;volatile bool cancel;string root,logFile,temp,app,data,device,activePython,activeKokoro; EnglishInstallResult englishResult;readonly object sync=new object();
  internal Installer(){
-  Text="Soft Việt Studio 2.5 • Cài đặt – Soft Việt Digital";StartPosition=FormStartPosition.CenterScreen;Size=new Size(825,790);MinimumSize=new Size(760,725);Font=new Font("Segoe UI",10);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
+  Text="Soft Việt Studio 2.5.1 • Cài đặt – Soft Việt Digital";StartPosition=FormStartPosition.CenterScreen;Size=new Size(825,790);MinimumSize=new Size(760,725);Font=new Font("Segoe UI",10);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
   try{using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"))Icon=new Icon(s);}catch{}
   var layout=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=4,ColumnCount=1};layout.RowStyles.Add(new RowStyle(SizeType.Absolute,116));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,352));layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,62));Controls.Add(layout);
   var head=new Panel{Dock=DockStyle.Fill,BackColor=Blue,Margin=new Padding(0)};var logo=new PictureBox{Size=new Size(70,70),Location=new Point(23,17),BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.Zoom};try{using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png"))using(var im=Image.FromStream(s))logo.Image=new Bitmap(im);}catch{}head.Controls.Add(logo);
-  head.Controls.Add(new Label{Text="Soft Việt Studio 2.5",Font=new Font("Segoe UI",24,FontStyle.Bold),ForeColor=Color.White,Location=new Point(112,9),AutoSize=true});head.Controls.Add(new Label{Text="Soft Việt Digital · Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.",Font=new Font("Segoe UI",9,FontStyle.Bold),ForeColor=Color.FromArgb(188,236,236),Location=new Point(116,52),AutoSize=true});
+  head.Controls.Add(new Label{Text="Soft Việt Studio 2.5.1",Font=new Font("Segoe UI",24,FontStyle.Bold),ForeColor=Color.White,Location=new Point(112,9),AutoSize=true});head.Controls.Add(new Label{Text="Soft Việt Digital · Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.",Font=new Font("Segoe UI",9,FontStyle.Bold),ForeColor=Color.FromArgb(188,236,236),Location=new Point(116,52),AutoSize=true});
   var website=new LinkLabel{Text="Website: softviet.vn",ForeColor=Color.White,LinkColor=Color.White,ActiveLinkColor=Color.FromArgb(188,236,236),Location=new Point(116,79),AutoSize=true,Font=new Font("Segoe UI",10,FontStyle.Bold)};
   website.LinkClicked+=delegate{try{Process.Start(new ProcessStartInfo("https://softviet.vn"){UseShellExecute=true});}catch{}};head.Controls.Add(website);
   var zalo=new LinkLabel{Text="Zalo: 0972.555.414",ForeColor=Color.White,LinkColor=Color.White,ActiveLinkColor=Color.FromArgb(188,236,236),Location=new Point(325,79),AutoSize=true,Font=new Font("Segoe UI",10,FontStyle.Bold)};
@@ -115,7 +115,7 @@ sealed class Installer:Form{
   english.Text="Cài giọng tiếng Anh US/UK (Kokoro, chạy CPU)";english.Checked=true;english.Dock=DockStyle.Fill;p.Controls.Add(english,0,8);p.SetColumnSpan(english,3);
   var note=new Label{Text="Không cần quyền quản trị, không cài driver hoặc thay đổi PATH. Vui lòng đóng Studio trước khi cài lại.",Dock=DockStyle.Fill,Font=new Font("Segoe UI",9),ForeColor=Color.DimGray};p.Controls.Add(note,0,9);p.SetColumnSpan(note,3);layout.Controls.Add(p,0,1);
   var mid=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(20,2,20,2),RowCount=3,ColumnCount=1};mid.RowStyles.Add(new RowStyle(SizeType.Absolute,29));mid.RowStyles.Add(new RowStyle(SizeType.Absolute,20));mid.RowStyles.Add(new RowStyle(SizeType.Percent,100));status.Text="Chưa bắt đầu";status.Font=new Font("Segoe UI",10,FontStyle.Bold);status.Dock=DockStyle.Fill;mid.Controls.Add(status,0,0);bar.Dock=DockStyle.Fill;mid.Controls.Add(bar,0,1);logs.ReadOnly=true;logs.Multiline=true;logs.ScrollBars=ScrollBars.Vertical;logs.Dock=DockStyle.Fill;logs.BackColor=Color.FromArgb(248,250,252);logs.Font=new Font("Consolas",9);mid.Controls.Add(logs,0,2);layout.Controls.Add(mid,0,2);
-  var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(20,5,20,7)};install.Text="Cài đặt";install.Size=new Size(142,40);install.BackColor=Teal;install.ForeColor=Color.White;install.FlatStyle=FlatStyle.Flat;install.Enabled=false;install.Click+=InstallClick;close.Text="Đóng";close.Size=new Size(100,40);close.Click+=delegate{if(busy){if(MessageBox.Show("Dừng sau bước đang chạy? Sau đó có thể chạy lại cùng thư mục.","Soft Việt Studio",MessageBoxButtons.YesNo)==DialogResult.Yes){cancel=true;close.Enabled=false;status.Text="Đang chờ bước hiện tại kết thúc...";}}else Close();};buttons.Controls.Add(install);buttons.Controls.Add(close);layout.Controls.Add(buttons,0,3);
+  var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(20,5,20,7)};install.Text="Cài đặt";install.Size=new Size(142,40);install.BackColor=Teal;install.ForeColor=Color.White;install.FlatStyle=FlatStyle.Flat;install.Enabled=false;install.Click+=InstallClick;close.Text="Đóng";close.Size=new Size(100,40);close.Click+=delegate{if(busy){if(MessageBox.Show("Dừng sau bước đang chạy? Sau đó có thể chạy lại cùng thư mục.","Soft Việt Studio",MessageBoxButtons.YesNo)==DialogResult.Yes){cancel=true;close.Enabled=false;status.Text="Đang chờ bước hiện tại kết thúc...";}}else Close();};buttons.Controls.Add(install);buttons.Controls.Add(close);manageDisk.Text="Dung lượng...";manageDisk.Size=new Size(155,40);manageDisk.Click+=ManageDiskClick;buttons.Controls.Add(manageDisk);layout.Controls.Add(buttons,0,3);
   path.TextChanged+=delegate{UpdateHint();};mode.SelectedIndexChanged+=delegate{UpdateHint();};english.CheckedChanged+=delegate{UpdateHint();};FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy){e.Cancel=true;MessageBox.Show("Bộ cài đang chạy, hãy bấm Dừng và chờ.");}};
   Shown+=async delegate{hw=await Task.Run(()=>Hardware.Get());hwLabel.Text=hw.Os+"\n"+hw.Cpu+" • RAM "+hw.Ram+" GB\n"+hw.Gpu;UpdateHint();};
  }
@@ -125,10 +125,27 @@ sealed class Installer:Form{
  void CheckCancel(){if(cancel)throw new OperationCanceledException("Đã dừng theo yêu cầu. Bản đang dùng được giữ nguyên; chạy lại bộ cài để tiếp tục.");}
  void UpdateHint(){if(hw==null)return;double f=0;try{f=Program.Free(Program.PathOK(path.Text))/(double)Program.GiB;}catch{}double extra=english.Checked?2:0;bool gpu=mode.SelectedIndex==2||mode.SelectedIndex==0&&hw.GpuOK&&f>=20+extra;hint.Text="Còn "+f.ToString("0.0")+" GiB trống. CPU cần "+(8+extra)+" GiB, GPU cần "+(20+extra)+" GiB. Dự kiến: "+(gpu?"GPU":"CPU")+". RAM khuyến nghị 16 GB.";install.Enabled=!done&&!busy&&hw.X64&&hw.Build>=10240&&(hw.Ram==0||hw.Ram>=7);}
 
+ async void ManageDiskClick(object sender,EventArgs e){
+  if(busy)return;string dest;
+  try{dest=Program.PathOK(path.Text);Program.SafeDest(dest);if(!Program.Marked(dest))throw new IOException("Chưa có bản Studio cũ tại thư mục này.");}
+  catch(Exception ex){MessageBox.Show(ex.Message,"Soft Viet Studio");return;}
+  busy=true;manageDisk.Enabled=false;install.Enabled=false;path.Enabled=false;browse.Enabled=false;
+  try{
+   var plan=await Task.Run(()=>VersionCleanup.WithLock(dest,()=>VersionCleanup.Scan(dest,ShortcutPlanner.UserFolders(),VersionCleanup.LiveReferences)));
+   using(var dlg=new CleanupDialog(plan,dest)){
+    if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+    var selected=dlg.Selection;
+    if(selected.Length==0)return;
+    var result=await Task.Run(()=>VersionCleanup.WithLock(dest,()=>VersionCleanup.DeleteSelected(dest,ShortcutPlanner.UserFolders(),VersionCleanup.LiveReferences,selected)));
+    MessageBox.Show(result,"Soft Viet Studio",MessageBoxButtons.OK,MessageBoxIcon.Information);
+   }
+  }catch(Exception ex){MessageBox.Show(ex.Message,"Soft Viet Studio",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+  finally{busy=false;manageDisk.Enabled=true;path.Enabled=true;browse.Enabled=true;UpdateHint();}
+ }
  async void InstallClick(object sender,EventArgs e){
   if(busy||hw==null)return;string dest,dev;bool auto=mode.SelectedIndex==0,desk=desktop.Checked,open=launch.Checked,en=english.Checked;
   try{dest=Program.PathOK(path.Text);Program.SafeDest(dest);long free=Program.Free(dest);if(!hw.X64||hw.Build<10240)throw new Exception("Cần Windows 10/11 x64 AMD64.");if(hw.Ram>0&&hw.Ram<7)throw new Exception("RAM cần tối thiểu khoảng 8 GB, khuyến nghị 16 GB.");dev=mode.SelectedIndex==2||auto&&hw.GpuOK&&free>=(20+(en?2:0))*Program.GiB?"gpu":"cpu";if(dev=="gpu"&&!hw.GpuOK)throw new Exception("GPU không đạt: cần NVIDIA 6 GB VRAM, driver >=570.65. Chọn CPU.");if(free<((dev=="gpu"?20:8)+(en?2:0))*Program.GiB)throw new Exception("Không đủ dung lượng trống. Chọn ổ khác.");if(MessageBox.Show("Cài bằng "+dev.ToUpperInvariant()+" vào:\n"+dest+"\n\nTải Python (nếu cần), thư viện và model từ nguồn chính thức. "+(en?"Cài thêm Kokoro tiếng Anh CPU (Anh-Mỹ và Anh-Anh). ":"")+"Có thể mất nhiều phút và vài GB dữ liệu. Tiếp tục?","Soft Việt Studio",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;}catch(Exception ex){MessageBox.Show(ex.Message,"Kiểm tra cấu hình",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}
-  busy=true;done=false;cancel=false;install.Enabled=false;path.Enabled=false;mode.Enabled=false;browse.Enabled=false;desktop.Enabled=false;launch.Enabled=false;english.Enabled=false;close.Text="Dừng";logs.Clear();bar.Value=0;
+  busy=true;done=false;cancel=false;install.Enabled=false;manageDisk.Enabled=false;path.Enabled=false;mode.Enabled=false;browse.Enabled=false;desktop.Enabled=false;launch.Enabled=false;english.Enabled=false;close.Text="Dừng";logs.Clear();bar.Value=0;
   try {
    await Task.Run(()=>RunInstall(dest,dev,auto,desk,en));done=true;
    bool warning=englishResult.Warning;
@@ -143,7 +160,7 @@ sealed class Installer:Form{
   }
   catch(OperationCanceledException ex){Log(ex.Message);status.Text="Đã dừng – chạy lại để tiếp tục";}
   catch(Exception ex){Log("LỖI: "+ex.Message);try{if(logFile!=null)File.AppendAllText(logFile,ex+Environment.NewLine);}catch{}status.Text="Chưa kích hoạt – bản cài cũ được giữ nếu có";MessageBox.Show(ex.Message+"\n\nCó thể chọn CPU hoặc đổi ổ rồi thử lại.\nNhật ký: "+logFile,"Soft Việt Studio",MessageBoxButtons.OK,MessageBoxIcon.Error);}
-  finally{busy=false;path.Enabled=!done;mode.Enabled=!done;browse.Enabled=!done;desktop.Enabled=!done;launch.Enabled=!done;english.Enabled=!done;close.Enabled=true;close.Text="Đóng";install.Text=done?"Hoàn tất":"Thử lại";UpdateHint();}
+  finally{busy=false;manageDisk.Enabled=!done;path.Enabled=!done;mode.Enabled=!done;browse.Enabled=!done;desktop.Enabled=!done;launch.Enabled=!done;english.Enabled=!done;close.Enabled=true;close.Text="Đóng";install.Text=done?"Hoàn tất":"Thử lại";UpdateHint();}
  }
  string LaunchArgs(string dev,string kokoro){return Program.Args(app,"--device",dev,"--data-dir",data,"--kokoro-data-dir",kokoro);}
  void RunInstall(string dest,string dev,bool auto,bool desk,bool en) {
@@ -190,7 +207,7 @@ sealed class Installer:Form{
      var links=ShortcutPlanner.Plan(shortcutFolders[0],root,true);
      links.AddRange(ShortcutPlanner.Plan(shortcutFolders[1],root,desk));
      foreach(string link in links)tx.AddGenerated(link,stage=>ShortcutPlanner.Create(stage,activePython,LaunchArgs(dev,activeKokoro),icon,layout.App));
-     var state=new Dictionary<string,object>{{"version","2.5.0"},{"release_id",layout.Id},{"release_dir",layout.Release},{"app",app},{"python",activePython},{"device",dev},{"data_dir",data},{"kokoro_data_dir",activeKokoro},{"english_requested",en},{"english",englishResult.Verified},{"english_status",englishResult.Status},{"english_message",englishResult.Message},{"verified",true},{"activated_utc",DateTime.UtcNow.ToString("o")}};
+     var state=new Dictionary<string,object>{{"version","2.5.1"},{"release_id",layout.Id},{"release_dir",layout.Release},{"app",app},{"python",activePython},{"device",dev},{"data_dir",data},{"kokoro_data_dir",activeKokoro},{"english_requested",en},{"english",englishResult.Verified},{"english_status",englishResult.Status},{"english_message",englishResult.Message},{"verified",true},{"activated_utc",DateTime.UtcNow.ToString("o")}};
      tx.AddText(Path.Combine(root,"installed.json"),new JavaScriptSerializer().Serialize(state));
      tx.AddText(Path.Combine(root,"GO-CAI-DAT.txt"),"Đóng Studio và sao lưu toàn bộ thư mục data trước khi gỡ. Các phiên bản chương trình ở versions, không xóa venv/runtime còn bản cài đang dùng. Xóa shortcut Soft Việt Studio trong Start Menu/Desktop nếu muốn; chỉ xóa thư mục cài sau khi đã kiểm tra bản sao lưu. Không tự xóa dữ liệu người dùng.\nBộ cài giữ các phiên bản cũ và nhật ký giao dịch để hỗ trợ khôi phục.");
      tx.Commit(CheckCancel,null);committed=true;

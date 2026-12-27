@@ -1,8 +1,21 @@
 name: macOS installer and offline smoke
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'macos/**'
+      - 'payload/app/**'
+      - 'installer/payload-manifest.json'
+      - 'installer/build-payload.py'
+      - 'tests/**'
+      - '.github/workflows/macos.yml'
   pull_request:
     paths:
       - 'macos/**'
+      - 'payload/app/**'
+      - 'installer/payload-manifest.json'
+      - 'installer/build-payload.py'
+      - 'tests/**'
       - '.github/workflows/macos.yml'
   workflow_dispatch:
 concurrency:
@@ -28,6 +41,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Offline maintenance regression (disposable fixtures only)
+        run: |
+          bash -n macos/install.command
+          bash -n macos/launcher.sh
+          bash -n macos/maintenance.command
+          python macos/test_maintenance.py
       - name: Build the macOS app and DMG
         run: |
           test "$(uname -m)" = '${{ matrix.arch }}'
@@ -43,7 +62,12 @@ jobs:
           bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/install.command" --headless
           candidate="$(cat "$SOFTVIET_HOME/current")"
           test -x "$candidate/venv/bin/python"
-          test "$(cat "$candidate/version")" = 2.5.0-macos
+          test "$(cat "$candidate/version")" = 2.5.1-macos
+          test -f "$candidate/.softviet-owned.json"
+          "$candidate/venv/bin/python" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["verified"] is True and d["release"] == "2.5.1"' "$candidate/.softviet-owned.json"
+          bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/maintenance.command"
+          test "$(cat "$SOFTVIET_HOME/current")" = "$candidate"
+          test -f "$candidate/.softviet-owned.json"
           "$candidate/venv/bin/python" -c 'import tkinter as tk; r=tk.Tk(); r.withdraw(); r.update(); r.destroy(); print("Tk window PASS")'
           export SV_MAC_APP="$candidate/app"
           "$candidate/venv/bin/python" macos/test_gui.py
@@ -60,7 +84,7 @@ jobs:
         with:
           name: softviet-macos-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.5.0-macOS.dmg
+            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.5.1-macOS.dmg
             ${{ runner.temp }}/softviet-dist/SHA256SUMS-macOS.txt
           if-no-files-found: error
           retention-days: 14

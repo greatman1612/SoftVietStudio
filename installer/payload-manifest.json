@@ -1,8 +1,8 @@
 [
   {
     "path": "HUONG-DAN.txt",
-    "bytes": 4449,
-    "sha256": "4db76f0907629404ac31ff1c0a597a45c35db84d6349d3b57a622f62263f3be9"
+    "bytes": 5322,
+    "sha256": "35c0a0615fea99c1b07aaaca5ecab899a9576db614d8339b3bb6e9f6eb090dbe"
   },
   {
     "path": "vieneu_studio.py",
@@ -21,18 +21,18 @@
   },
   {
     "path": "vieneu_studio_backend.py",
-    "bytes": 14598,
-    "sha256": "9a578dab3640fe529e1ae21647037ac95b34a2909371c41fe67b937239c96df6"
+    "bytes": 23349,
+    "sha256": "f568e9c56f0417a3e124fb5442468b2aca9ea7f3268751153ea7ae08d67c23ea"
   },
   {
     "path": "kokoro_engine.py",
-    "bytes": 23614,
-    "sha256": "c4601e3f9b94effdcde6d64efceaaeff073dc84ce502ecebe5e739eeeccbe4b7"
+    "bytes": 24229,
+    "sha256": "da4e12ae34d0cbd27e5d7ca0f90aff613db87e9567054e3eec8684811dcb5b5a"
   },
   {
     "path": "vieneu_studio_ui_common.py",
-    "bytes": 343,
-    "sha256": "2476ab8ae82106efc05e0bff8262fa67cf68f939c04d1d1ce984ef1d067873e0"
+    "bytes": 333,
+    "sha256": "140768b499866da472053de52d05ee932a2ef0655d2a9de5ea100d036e55c3fe"
   },
   {
     "path": "vieneu_studio_ui_layout.py",
