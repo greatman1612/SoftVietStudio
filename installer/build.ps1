@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Path $out -Force|Out-Null
 $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $frame=Split-Path $csc
 $app=Join-Path $root 'payload\app'
-$exe=Join-Path $out 'SoftViet-Studio-Setup-2.4.0.exe'
+$exe=Join-Path $out 'SoftViet-Studio-Setup-2.4.1.exe'
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /langversion:5 "/out:$exe" "/win32icon:$app\studio-assets\softviet.ico" "/resource:$PSScriptRoot\payload.zip,payload.zip" "/resource:$app\studio-assets\softviet.ico,icon.ico" "/resource:$app\studio-assets\softviet-logo.png,logo.png" /reference:System.Core.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Management.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Net.Http.dll /reference:Microsoft.CSharp.dll "$PSScriptRoot\Setup.cs"
 if($LASTEXITCODE -ne 0){throw "C# compile error $LASTEXITCODE"}
 Get-Item $exe|Select-Object FullName,Length

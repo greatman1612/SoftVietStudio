@@ -22,8 +22,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Soft Việt Digital")]
 [assembly: AssemblyProduct("Soft Việt Studio 2.4 Multilingual - Soft Việt Digital")]
 [assembly: AssemblyCopyright("Giao diện Soft Việt Digital; VieNeu-TTS: Phạm Nguyễn Ngọc Bảo; Kokoro-82M: hexgrad; sherpa-onnx (Apache-2.0)")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.1.0")]
 namespace SoftVietSetup{
 static class Program{
  internal const string Marker="SoftVietDigital.VieNeuStudio";
@@ -157,7 +157,7 @@ sealed class Installer:Form{
     string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Soft Việt Digital");Directory.CreateDirectory(folder);
     Shortcut(Path.Combine(folder,"Soft Việt Studio.lnk"),w,Program.Args(app,"--device",dev,"--data-dir",data),icon);
     if(desk)try{Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Soft Việt Studio.lnk"),w,Program.Args(app,"--device",dev,"--data-dir",data),icon);}catch(Exception ex){Log("Không thể tạo Desktop shortcut; Start Menu đã có. "+ex.Message);}
-    File.WriteAllText(Path.Combine(root,"installed.json"),"{\"version\":\"2.4.0\",\"device\":\""+dev+"\",\"english\":"+(en?"true":"false")+",\"verified\":true}",Encoding.UTF8);
+    File.WriteAllText(Path.Combine(root,"installed.json"),"{\"version\":\"2.4.1\",\"device\":\""+dev+"\",\"english\":"+(en?"true":"false")+",\"verified\":true}",Encoding.UTF8);
     File.WriteAllText(Path.Combine(root,"GO-CAI-DAT.txt"),"Để gỡ Studio: đóng chương trình và sao lưu toàn bộ thư mục data (WAV, giọng riêng, lịch sử). Xóa shortcut Soft Việt Studio trong Start Menu/Desktop bằng tay. Sau khi sao lưu dữ liệu, xóa thư mục ứng dụng theo lựa chọn của bạn. Nếu từng cài runtime Python riêng, dùng Settings > Apps để gỡ đúng bản Python đó nếu không còn cần. Không xóa Python đang được ứng dụng khác sử dụng. Bộ cài không tự xóa dữ liệu cá nhân.",new UTF8Encoding(true));
     Log("Đã ghi trạng thái kiểm thử thành công (VieNeu và tùy chọn tiếng Anh).");
    }finally{
@@ -181,8 +181,8 @@ sealed class Installer:Form{
  }
  void Pip(string py,string index,params string[] packages){var a=new List<string>{"-m","pip","install","--no-cache-dir","--disable-pip-version-check","--index-url",index};a.AddRange(packages);Run(py,Program.Args(a.ToArray()),null,false,false);}
  void Engine(string py,string dev){
-  if(dev=="gpu"){Stage(38,"Cài PyTorch 2.8.0 CUDA 12.8 (tệp lớn)...");Pip(py,"https://download.pytorch.org/whl/cu128","torch==2.8.0+cu128","torchaudio==2.8.0+cu128");Stage(54,"Cài VieNeu-TTS và bộ GPU...");Pip(py,"https://pypi.org/simple","vieneu==3.8.7","tokenizers==0.22.2","huggingface_hub==0.36.2","sea-g2p==0.11.0","gradio==6.17.3","numpy==2.5.5","onnxruntime==1.32.0","librosa==1.1.0","soundfile==0.14.0","soxr==1.2.0","kaldi-native-fbank==1.24.0","PyYAML==6.0.5","numba==0.68.1","scipy==1.18.1","pillow==12.4.0","protobuf==7.37.0","httpx==0.29.0","transformers==4.57.6","safetensors==0.8.0");Run(py,Program.Args("-I","-c","import torch; assert torch.cuda.is_available(); assert torch.version.cuda=='12.8'; print(torch.cuda.get_device_name(0), torch.version.cuda)"),null,false,false);}
-  else{Stage(52,"Cài VieNeu-TTS 3.8.7 CPU – ONNX...");Pip(py,"https://pypi.org/simple","vieneu==3.8.7","tokenizers==0.22.2","huggingface_hub==0.36.2","sea-g2p==0.11.0","gradio==6.17.3","numpy==2.5.5","onnxruntime==1.32.0","librosa==1.1.0","soundfile==0.14.0","soxr==1.2.0","kaldi-native-fbank==1.24.0","PyYAML==6.0.5","numba==0.68.1","scipy==1.18.1","pillow==12.4.0","protobuf==7.37.0","httpx==0.29.0");}
+  if(dev=="gpu"){Stage(38,"Cài PyTorch 2.8.0 CUDA 12.8 (tệp lớn)...");Pip(py,"https://download.pytorch.org/whl/cu128","torch==2.8.0+cu128","torchaudio==2.8.0+cu128");Stage(54,"Cài VieNeu-TTS và bộ GPU...");Pip(py,"https://pypi.org/simple","vieneu==3.8.7","tokenizers==0.22.2","huggingface_hub==0.36.2","sea-g2p==0.11.0","gradio==6.17.3","numpy==2.5.5","onnxruntime==1.32.0","librosa==1.1.0","soundfile==0.14.0","soxr==1.2.0","kaldi-native-fbank==1.24.0","PyYAML==6.0.5","numba==0.68.1","scipy==1.18.1","pillow==12.3.0","protobuf==7.37.0","httpx==0.29.0","transformers==4.57.6","safetensors==0.8.0");Run(py,Program.Args("-I","-c","import torch; assert torch.cuda.is_available(); assert torch.version.cuda=='12.8'; print(torch.cuda.get_device_name(0), torch.version.cuda)"),null,false,false);}
+  else{Stage(52,"Cài VieNeu-TTS 3.8.7 CPU – ONNX...");Pip(py,"https://pypi.org/simple","vieneu==3.8.7","tokenizers==0.22.2","huggingface_hub==0.36.2","sea-g2p==0.11.0","gradio==6.17.3","numpy==2.5.5","onnxruntime==1.32.0","librosa==1.1.0","soundfile==0.14.0","soxr==1.2.0","kaldi-native-fbank==1.24.0","PyYAML==6.0.5","numba==0.68.1","scipy==1.18.1","pillow==12.3.0","protobuf==7.37.0","httpx==0.29.0");}
   Run(py,Program.Args("-m","pip","check"),null,false,false);Stage(68,"Tải model chính thức, kiểm thử tạo giọng/clone mẫu...");Run(py,Program.Args("-u",app,"--prepare","--device",dev,"--data-dir",data),dev,true,false);Stage(86,"Kiểm thử lại toàn bộ âm thanh ở chế độ offline...");Run(py,Program.Args("-u",app,"--smoke","--device",dev,"--data-dir",data),dev,false,false);
  }
  void English(string py){

@@ -1,4 +1,4 @@
-# Soft Việt Studio 2.4.0
+# Soft Việt Studio 2.4.1
 
 **Soft Việt Digital – chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
@@ -6,7 +6,9 @@ Soft Việt Studio là giao diện Windows độc lập do Soft Việt Digital t
 
 ## Tải bộ cài
 
-- **[SoftViet-Studio-2.4.0.zip](https://github.com/greatman1612/SoftVietStudio/raw/refs/heads/main/download/SoftViet-Studio-2.4.0.zip)** — bộ cài EXE và tài liệu hướng dẫn.
+> **Khuyến nghị: dùng bản 2.4.1.** Bản này sửa lỗi cài đặt do ghim Pillow 12.4.0 (phiên bản không tồn tại trên PyPI) thành 12.3.0 cho cả CPU và GPU. Nếu bản 2.4.0 đã cài dở, đóng bộ cài cũ rồi chọn lại thư mục cài cũ trong EXE 2.4.1; không cần xóa dữ liệu. Giao diện Soft Việt Studio 2.4 và 63 lựa chọn giọng không thay đổi. **Không dùng bộ cài 2.4.0.**
+
+- **[SoftViet-Studio-2.4.1-Hotfix.zip](https://github.com/greatman1612/SoftVietStudio/raw/refs/heads/main/download/SoftViet-Studio-2.4.1-Hotfix.zip)** — bộ cài EXE và tài liệu hướng dẫn.
 - [Hướng dẫn cài đặt](HUONG-DAN.md)
 - [SHA-256 của bản tải](download/SHA256SUMS.txt)
 
