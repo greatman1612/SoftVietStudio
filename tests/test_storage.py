@@ -17,7 +17,7 @@ def tiny_wav(p):
 class StorageTests(TestCase):
     def test_legacy_history_and_two_directories_after_restart(self):
         with TemporaryDirectory() as tmp:
-            root=Path(tmp); h=History(root)
+            root=Path(tmp).resolve(); h=History(root)
             old=root/"WAV"/"old.wav"; tiny_wav(old)
             row=dict(filename="old.wav",created="2026-01-01T12:00:00",mode="preset",voice_key="test",voice_label="Test",seconds=.01,reference_path=None,denoise=1)
             h.add(row)
@@ -51,7 +51,7 @@ class StorageTests(TestCase):
 
     def test_kokoro_uses_same_export_and_history_settings(self):
         with TemporaryDirectory() as tmp:
-            root=Path(tmp); h=History(root)
+            root=Path(tmp).resolve(); h=History(root)
             h.configure_storage(root/"english-output","full")
             def mocked(data,path,text,key,speed):
                 with wave.open(str(path),"wb") as f:
@@ -66,7 +66,7 @@ class StorageTests(TestCase):
 
     def test_config_corruption_and_no_overwrite(self):
         with TemporaryDirectory() as tmp:
-            root=Path(tmp); h=History(root)
+            root=Path(tmp).resolve(); h=History(root)
             h.storage_file.write_text("[]",encoding="utf8")
             self.assertEqual(History(root).wav,root/"WAV")
             with self.assertRaises(ValueError): h.configure_storage("relative","wav")
