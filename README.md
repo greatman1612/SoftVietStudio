@@ -2,7 +2,7 @@
 
 **Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
-Soft Việt Studio là giao diện Windows độc lập của Soft Việt Digital, sử dụng
+Soft Việt Studio là giao diện Windows và macOS độc lập của Soft Việt Digital, sử dụng
 VieNeu-TTS v3 Turbo cho tiếng Việt và Kokoro-82M cho tiếng Anh. Sau khi cài
 thành công và tải mô hình, có thể tạo âm thanh ngay trên máy, không cần
 tài khoản hay API key.
@@ -16,6 +16,13 @@ Chỉ tải từ repo chính thức và xác minh SHA-256 đi kèm. Bộ cài ch
 mã thương mại; không vô hiệu hóa các tính năng bảo mật Windows. Không cài
 bản 2.4.0 vì lỗi phụ thuộc đã được xác nhận.
 
+## Bộ cài macOS
+
+- [Tải DMG Soft Việt Studio 2.5.0](https://github.com/greatman1612/SoftVietStudio/releases/download/v2.5.0/SoftViet-Studio-2.5.0-macOS.dmg) · [SHA-256](https://github.com/greatman1612/SoftVietStudio/releases/download/v2.5.0/SHA256SUMS-macOS.txt)
+- Apple Silicon và Intel; yêu cầu macOS 14+, kiểm thử cài sạch thực tế trên macOS 15 cả hai kiến trúc. Sử dụng CPU ONNX, Python riêng cục bộ; không cần Homebrew hoặc GPU.
+- Kéo app vào Applications, mở và chọn cài đặt lần đầu. Sau khi tải model có thể dùng offline, gồm tiếng Việt, clone, tiếng Anh tùy chọn.
+- Ứng dụng ký ad-hoc, chưa ký Apple Developer ID/notarized. Xác minh nguồn và SHA-256, không tắt bảo mật hệ điều hành.
+- [Hướng dẫn macOS](macos/HUONG-DAN-MACOS.txt) · [Mã đóng gói](macos/README.md) · [CI macOS](https://github.com/greatman1612/SoftVietStudio/actions/runs/52053375496)
 ## Tính năng
 
 - 25 giọng tiếng Việt gốc + 6 giọng trẻ em mô phỏng.
@@ -28,7 +35,7 @@ bản 2.4.0 vì lỗi phụ thuộc đã được xác nhận.
 - Dữ liệu cá nhân lưu cục bộ. Giọng trẻ em là giọng nhân vật tổng hợp, không
   phải mẫu thu âm của trẻ em.
 
-## Cấu hình khuyến nghị
+## Cấu hình Windows khuyến nghị
 
 Windows 10/11 x64 (AMD64); RAM khoảng 8 GB tối thiểu, 16 GB trở lên khuyến
 nghị, CPU Core i5/Ryzen 5 hoặc tương đương. Dung lượng tùy chế độ và số bản

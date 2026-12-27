@@ -1,5 +1,7 @@
 # Cài đặt và nâng cấp Soft Việt Studio 2.5.0
 
+**macOS:** [Tải DMG](https://github.com/greatman1612/SoftVietStudio/releases/download/v2.5.0/SoftViet-Studio-2.5.0-macOS.dmg) và xem [hướng dẫn macOS riêng](macos/HUONG-DAN-MACOS.txt). Apple Silicon/Intel, macOS 14+. Các bước EXE bên dưới dành cho Windows.
+
 1. Tải ZIP từ [GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest)
    và giải nén. Đối chiếu SHA-256 công bố bằng PowerShell:
    Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.0.exe.
