@@ -1,18 +1,18 @@
 [
   {
     "path": "HUONG-DAN.txt",
-    "bytes": 3967,
-    "sha256": "50b2d7b810cabba4c2dcf75bd375ab59f80eac0842d985d6e54b0739a36b6363"
+    "bytes": 4449,
+    "sha256": "4db76f0907629404ac31ff1c0a597a45c35db84d6349d3b57a622f62263f3be9"
   },
   {
     "path": "vieneu_studio.py",
-    "bytes": 49171,
-    "sha256": "65fa74ed41b4d54732985b11e50b1c7f3e6c6384d94d694f862709da5dd9e033"
+    "bytes": 3772,
+    "sha256": "a9a3a1d6b71f742611aa8c69641ae8e18916012f2fbceac93e22a6484a481100"
   },
   {
     "path": "vieneu_studio_core.py",
-    "bytes": 16490,
-    "sha256": "1b56a24b3c25cd6a549a86c6258f4ed70a415bb07e326ea8c6137e34c7a4272e"
+    "bytes": 20075,
+    "sha256": "7b4aa31ec221eccd72fc3193a81c153cf5f1560663c6bec9c2ad897a9e5d0d70"
   },
   {
     "path": "vieneu_voice_library.py",
@@ -21,13 +21,58 @@
   },
   {
     "path": "vieneu_studio_backend.py",
-    "bytes": 7710,
-    "sha256": "9f3081d6c8d55f8b15dbc25c1634e9712b443f52adc770b594e1d34a8df49af9"
+    "bytes": 14598,
+    "sha256": "9a578dab3640fe529e1ae21647037ac95b34a2909371c41fe67b937239c96df6"
   },
   {
     "path": "kokoro_engine.py",
-    "bytes": 13612,
-    "sha256": "600f3ab717768842ce0a2baaffdeed1cc328ecf5e5cea2c89c8cecd761c4c94b"
+    "bytes": 23614,
+    "sha256": "c4601e3f9b94effdcde6d64efceaaeff073dc84ce502ecebe5e739eeeccbe4b7"
+  },
+  {
+    "path": "vieneu_studio_ui_common.py",
+    "bytes": 343,
+    "sha256": "2476ab8ae82106efc05e0bff8262fa67cf68f939c04d1d1ce984ef1d067873e0"
+  },
+  {
+    "path": "vieneu_studio_ui_layout.py",
+    "bytes": 19670,
+    "sha256": "47f578479d77cedf90d2afd8e3d61c5305617c15e8e1648b54acfb2e4cbdf81c"
+  },
+  {
+    "path": "vieneu_studio_ui_catalog.py",
+    "bytes": 13620,
+    "sha256": "0bed4c3c4ef41084fc2aaa302b00a0fb01479e4a07f8331cbbbc334170af9423"
+  },
+  {
+    "path": "vieneu_studio_ui_history.py",
+    "bytes": 3194,
+    "sha256": "f27a16112cd32cfd7b7bf81902d37a607dfd90d9a4f1aea6c7d3552030765c52"
+  },
+  {
+    "path": "vieneu_studio_ui_synthesis.py",
+    "bytes": 11861,
+    "sha256": "670ed1c57bf955e260793e8d66b7d3678b328ddfc40ba12bffcdbe49400b2bc1"
+  },
+  {
+    "path": "requirements-cpu.lock.txt",
+    "bytes": 18464,
+    "sha256": "476c6b8872562dc5187fb61e1acf9337a04b9a941cba2f4cea2f7b468cbf4880"
+  },
+  {
+    "path": "requirements-gpu.lock.txt",
+    "bytes": 20461,
+    "sha256": "305d2d754202280e73d2020bf3df91379484cc686e1c6d6f023b839b69893994"
+  },
+  {
+    "path": "vieneu-model-lock.json",
+    "bytes": 10264,
+    "sha256": "02f7b02bc313690125eff6164f7b10cdfeb51e85fe7aaf6112f4a835bced728b"
+  },
+  {
+    "path": "licenses/SoftViet-COPYRIGHT.txt",
+    "bytes": 1722,
+    "sha256": "25072f37fdc2d318fb8621c9bec9abe487a6956dddca56d2c97d6936c15f8c00"
   },
   {
     "path": "licenses/Kokoro-LICENSE.txt",
@@ -35,14 +80,14 @@
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
   },
   {
-    "path": "licenses/Sherpa-ONNX-LICENSE.txt",
-    "bytes": 11560,
-    "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
-  },
-  {
     "path": "licenses/Kokoro-NOTICE.txt",
     "bytes": 796,
     "sha256": "c33503431b67b73c262b7f655fe1d0c81147aa73a98e5f96c86ffd2b79a8be22"
+  },
+  {
+    "path": "licenses/Sherpa-ONNX-LICENSE.txt",
+    "bytes": 11560,
+    "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
   },
   {
     "path": "licenses/VieNeu-LICENSE.txt",

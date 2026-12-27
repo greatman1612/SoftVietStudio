@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.4
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.0
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.4 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.5.0 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS
@@ -21,7 +21,10 @@ không gửi nội dung văn bản, mẫu giọng hoặc file WAV lên mạng.
      Không dùng giọng tổng hợp để mạo danh hoặc gây hiểu nhầm.
    - Lưu mẫu đã được phép vào thư viện để sử dụng lại về sau.
 3. Nhập nội dung tối đa 6.000 ký tự mỗi lượt.
-4. Chọn chất lượng phát âm, nghe thử và tạo WAV 48 kHz.
+4. Chọn chất lượng phát âm và tốc độ từ 0,65x đến 1,50x (1x mặc định).
+   Áp dụng cho giọng Việt, Anh, clone, thư viện và giọng trẻ em mô phỏng, cả nghe thử và WAV.
+   VieNeu giữ cao độ bằng xử lý nhịp offline; Kokoro dùng tốc độ nguyên bản.
+   Nghe thử để chọn tốc độ và duy trì chất giọng tự nhiên nhất.
 5. Tìm và nghe lại WAV trong tab Lịch sử; có thể mở thư mục WAV.
 6. Dữ liệu cá nhân được tạo mới trong thư mục data của bộ cài, bao gồm WAL/DB,
    voice-library, voice-previews, WAV và model-cache. Bản cài không chứa giọng cá nhân, WAV hay lịch sử của người phát triển.
@@ -30,7 +33,7 @@ không gửi nội dung văn bản, mẫu giọng hoặc file WAV lên mạng.
 CPU: ONNX Runtime, fp32; phù hợp máy không có GPU rời, tạo giọng và clone cục bộ.
 GPU: NVIDIA CUDA (ưu tiên từ 6 GB VRAM và RAM 16 GB). Không nhận CUDA thì chọn CPU khi cài.
 Tốc độ phụ thuộc cấu hình. Các nhãn Podcast, Kể chuyện, v.v. chỉ là phân loại giọng.
-SOFT VIỆT STUDIO 2.4.2 - MULTILINGUAL
+SOFT VIỆT GIỌNG ĐỌC TIẾNG ANH – KOKORO
 - Chọn Tiếng Việt / English / Clone / Đã lưu. VieNeu tiếp tục 25 giọng Việt và clone, 48 kHz. English thêm 28 giọng Kokoro: 20 Anh-Mỹ (US) + 8 Anh-Anh (UK), WAV mono PCM 24 kHz, CPU ONNX, tốc độ 0.65–1.50.
 - Chọn và lọc giọng theo tên, giới tính, vùng; đánh dấu yêu thích giọng Anh, nghe thử, lưu lịch sử.
 - Kokoro không hỗ trợ clone; clone sẵn có là VieNeu v3 Turbo.
@@ -46,3 +49,5 @@ Chọn Tiếng Việt hoặc English → Phong cách giọng đọc → Trẻ em
 Bản 2.4 làm mới nhận diện, không đổi dữ liệu, đường dẫn cài đặt, mô hình hoặc lịch sử cá nhân. Shortcut cũ vẫn mở đúng ứng dụng.
 
 Bộ cài 2.4.1: sửa phiên bản Pillow từ 12.4.0 không tồn tại thành 12.3.0 chính thức. Các tính năng Studio 2.4 không thay đổi.
+
+Bộ cài 2.4.2 đã mở chỉnh tốc độ trên tất cả chế độ, giữ nguyên cao độ và không tải thêm mô hình.

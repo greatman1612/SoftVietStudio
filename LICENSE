@@ -1,0 +1,26 @@
+SOFT VIỆT STUDIO – COPYRIGHT AND THIRD-PARTY NOTICES
+
+Copyright (c) 2026 Công ty TNHH Soft Việt Digital.
+All rights reserved for the original Soft Việt Digital-authored code, installer,
+interface, branding and documentation, to the extent owned by Soft Việt Digital.
+
+The official Soft Việt Studio binary is made available free of charge for use.
+This notice does not grant an open-source license or additional permission to
+redistribute, modify, or commercially redistribute the original Soft Việt Digital
+code, branding or documentation. Rights available under applicable law, the
+hosting platform's terms, or a separate license are unaffected. For additional
+permissions, contact softviet.vn. No trademark rights are granted.
+
+THIRD-PARTY COMPONENTS
+VieNeu-TTS, Kokoro-82M, sherpa-onnx, and other third-party dependencies retain
+their original licenses and attribution. Their respective license terms prevail
+over this notice for those components; nothing here restricts rights granted by
+their licenses. The public models and runtimes are obtained separately from
+official sources, rather than distributed inside the installer.
+See payload/app/licenses/ for the included license and notice files.
+
+Bản tiếng Việt: Soft Việt Digital giữ quyền tác giả phần mã riêng, giao diện,
+bộ cài và thương hiệu của mình. Bản phần mềm chính thức được cung cấp miễn phí
+để sử dụng; chưa cấp giấy phép mã nguồn mở cho phần mã riêng của Soft Việt.
+Các quyền theo pháp luật, điều khoản nền tảng và giấy phép riêng vẫn được giữ
+nguyên. VieNeu-TTS, Kokoro và thư viện bên thứ ba tuân theo giấy phép gốc.

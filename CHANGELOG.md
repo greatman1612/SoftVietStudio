@@ -1,10 +1,27 @@
 # Nhật ký phiên bản
 
-## 2.4.1 - 27/12/2026
-- Sửa lỗi cài đặt Python/Pillow trên CPU và GPU: Pillow 12.4.0 không tồn tại trên PyPI, dùng Pillow 12.3.0.
-- Kiểm tra 13 tệp payload, pip check, VieNeu CPU preset và clone 48 kHz, Kokoro US/UK 24 kHz trên môi trường QA riêng. Chưa nghiệm thu trên mọi máy khách.
-- Giao diện, thư viện, history và 63 lựa chọn giọng giữ nguyên.
-- Không dùng 2.4.0 để cài mới.
+## 2.5.0 – 27/12/2026
+
+- Tách cài đặt tiếng Anh tùy chọn khỏi phần tiếng Việt; báo cảnh báo riêng nếu Kokoro không chuẩn bị hoặc kiểm thử thành công.
+- Nâng cấp theo thư mục phiên bản riêng; không ghi đè venv đang dùng, chỉ kích hoạt bản mới khi qua kiểm thử; lưu trạng thái phục hồi giao dịch.
+- Auto GPU → CPU tạo môi trường CPU sạch thay vì tái sử dụng venv GPU lỗi.
+- Khóa dependency Windows CPython 3.13 x64 cho CPU/GPU bằng URL wheel và SHA-256; ghim revision và SHA-256 tệp mô hình VieNeu/MOSS.
+- Worker Kokoro chạy nền theo nhu cầu, tái sử dụng model, tự khôi phục khi kết nối lỗi, thoát khi nhàn rỗi; không chuyển văn bản qua mạng.
+- Tách giao diện thành các mô-đun, giữ nguyên các chức năng hiện có; lưu thông tin tốc độ trong lịch sử với schema tương thích ngược.
+- Thêm kiểm thử Python, tự kiểm tra giao dịch cài đặt, workflow Windows và thủ tục smoke test thực tế.
+- Chuẩn hóa giấy phép phần mã riêng Soft Việt và giữ giấy phép/ghi công của các thành phần bên thứ ba.
+- Hướng dẫn tải từ GitHub Releases; không tiếp tục sử dụng bộ cài 2.4.0 đã lỗi.
+
+## 2.4.2 – 27/12/2026
+
+- Điều chỉnh tốc độ 0,65x–1,50x trên các giọng tiếng Việt, Anh, clone và thư viện.
+- Áp dụng cho nghe thử và WAV; giữ cao độ tiếng Việt bằng WSOLA.
+
+## 2.4.1 – 27/12/2026
+
+- Sửa lỗi cài đặt do Pillow 12.4.0 không có trên PyPI; chuyển sang 12.3.0.
+- Không dùng bộ cài 2.4.0.
 
 ## 2.4.0
-- Nhận diện Soft Việt Studio và thông tin liên hệ; phiên bản bộ cài cũ có lỗi pin Pillow.
+
+- Thay nhận diện Soft Việt Studio và thông tin liên hệ.

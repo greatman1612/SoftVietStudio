@@ -1,38 +1,59 @@
-# Soft Việt Studio 2.4.1
+# Soft Việt Studio 2.5.0
 
-**Soft Việt Digital – chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.**
+**Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
-Soft Việt Studio là giao diện Windows độc lập do Soft Việt Digital tùy chỉnh để tạo giọng đọc AI cục bộ. Công cụ sử dụng VieNeu-TTS v3 Turbo cho tiếng Việt và Kokoro-82M cho tiếng Anh. Sau khi tải các thành phần cần thiết, có thể tạo WAV offline, không cần tài khoản hoặc API key.
+Soft Việt Studio là giao diện Windows độc lập của Soft Việt Digital, sử dụng
+VieNeu-TTS v3 Turbo cho tiếng Việt và Kokoro-82M cho tiếng Anh. Sau khi cài
+thành công và tải mô hình, có thể tạo âm thanh ngay trên máy, không cần
+tài khoản hay API key.
 
-## Tải bộ cài
+## Tải về
 
-> **Khuyến nghị: dùng bản 2.4.1.** Bản này sửa lỗi cài đặt do ghim Pillow 12.4.0 (phiên bản không tồn tại trên PyPI) thành 12.3.0 cho cả CPU và GPU. Nếu bản 2.4.0 đã cài dở, đóng bộ cài cũ rồi chọn lại thư mục cài cũ trong EXE 2.4.1; không cần xóa dữ liệu. Giao diện Soft Việt Studio 2.4 và 63 lựa chọn giọng không thay đổi. **Không dùng bộ cài 2.4.0.**
-
-- **[SoftViet-Studio-2.4.1-Hotfix.zip](https://github.com/greatman1612/SoftVietStudio/raw/refs/heads/main/download/SoftViet-Studio-2.4.1-Hotfix.zip)** — bộ cài EXE và tài liệu hướng dẫn.
+- [Bộ cài mới nhất trên GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest)
 - [Hướng dẫn cài đặt](HUONG-DAN.md)
-- [SHA-256 của bản tải](download/SHA256SUMS.txt)
 
-Giải nén ZIP, đọc hướng dẫn, chạy EXE để kiểm tra máy và chọn Tự động / CPU / GPU. Internet chỉ cần trong lần cài đặt hoặc tải bổ sung mô hình. Tệp EXE hiện chưa ký chứng thư mã; nếu Windows cảnh báo, xác minh nguồn và hash trước khi quyết định chạy. Không vô hiệu hóa bảo mật.
+Chỉ tải từ repo chính thức và xác minh SHA-256 đi kèm. Bộ cài chưa có chữ ký
+mã thương mại; không vô hiệu hóa các tính năng bảo mật Windows. Không cài
+bản 2.4.0 vì lỗi phụ thuộc đã được xác nhận.
 
 ## Tính năng
-- 25 giọng Việt gốc + 6 giọng trẻ em mô phỏng (Bắc, Trung, Nam).
-- 28 giọng Anh-Mỹ/Anh-Anh + 4 giọng trẻ em mô phỏng khi cài Kokoro.
-- Bộ lọc giọng, nghe thử, lịch sử, thư viện mẫu được phép, tự lưu giọng gần nhất.
-- Tạo WAV Việt 48 kHz, Anh 24 kHz; chế độ tiếng Anh chạy CPU, giọng clone sử dụng VieNeu.
-- Dữ liệu và giọng cá nhân lưu trên thiết bị; không kèm mẫu giọng cá nhân trong repo.
-- Giọng trẻ em là giọng nhân vật tổng hợp từ preset, không phải giọng trẻ em thật.
 
-## Cấu hình
-Windows 10/11 x64 (AMD64), RAM khoảng 8 GB tối thiểu và 16 GB khuyến nghị; CPU Core i5/Ryzen 5 trở lên. Trống tối thiểu 8 GiB cho CPU hoặc 20 GiB cho GPU, cộng 2 GiB nếu cài tiếng Anh. GPU NVIDIA 6 GiB VRAM và driver tương thích CUDA 12.8 (bộ cài yêu cầu >= 570.65). Máy không có GPU vẫn có thể dùng CPU. Thời gian tạo giọng phụ thuộc cấu hình. Windows ARM64 chưa được hỗ trợ.
+- 25 giọng tiếng Việt gốc + 6 giọng trẻ em mô phỏng.
+- Khi cài thành công Kokoro (tùy chọn): 28 giọng Anh-Mỹ/Anh-Anh + 4 giọng trẻ em
+  mô phỏng, tổng cộng 63 lựa chọn từ hai bộ máy.
+- Điều chỉnh tốc độ 0,65x–1,50x, áp dụng nghe thử và xuất WAV cho giọng Việt,
+  Anh, clone và giọng thư viện; ghi nhớ tốc độ gần nhất.
+- Lọc theo tên, giới tính, vùng miền/phong cách; lịch sử, thư viện mẫu giọng
+  được phép, nghe thử; WAV tiếng Việt 48 kHz và tiếng Anh 24 kHz.
+- Dữ liệu cá nhân lưu cục bộ. Giọng trẻ em là giọng nhân vật tổng hợp, không
+  phải mẫu thu âm của trẻ em.
 
-## Mã nguồn và giấy phép
-Giao diện độc lập và bộ cài Soft Việt Digital; không phải ứng dụng chính thức của các tác giả mô hình. Mã nguồn và công cụ build được cung cấp trong `payload/app` và `installer`. Model/runtime tải từ nguồn chính thức, không đóng gói trong ZIP. Thông tin ghi công và giấy phép của thành phần bên thứ ba nằm trong `payload/app/licenses`. 
+## Cấu hình khuyến nghị
+
+Windows 10/11 x64 (AMD64); RAM khoảng 8 GB tối thiểu, 16 GB trở lên khuyến
+nghị, CPU Core i5/Ryzen 5 hoặc tương đương. Dung lượng tùy chế độ và số bản
+cài giữ lại; riêng một bản cài CPU cần khoảng 8 GiB, GPU khoảng 20 GiB, thêm
+dung lượng tiếng Anh khi chọn cài Kokoro. GPU dùng NVIDIA tương thích CUDA
+12.8, bộ cài kiểm tra VRAM 6 GiB và driver >= 570.65. Windows ARM64 chưa được
+hỗ trợ.
+
+## Mã nguồn, bộ cài và kiểm thử
+
+- Mã giao diện và các bộ máy: payload/app/
+- Mã bộ cài và build: installer/
+- Kiểm thử: tests/, quy trình Windows: .github/workflows/
+
+Không lưu giọng cá nhân, file WAV, lịch sử, mật khẩu hoặc model-cache trong repo.
+Xem LICENSE và thư mục payload/app/licenses/ cho điều khoản của Soft Việt và
+thành phần bên thứ ba. Bản chính thức được cung cấp miễn phí sử dụng; phần mã
+riêng của Soft Việt Digital chưa được cấp phép mã nguồn mở.
+
+## Ghi công
 
 - [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS)
 - [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
 
-## Liên hệ
-- Website: [softviet.vn](https://softviet.vn)
-- Zalo: 0972.555.414
+Đây là ứng dụng độc lập, không phải giao diện chính thức của các tác giả mô hình.
 
+**Soft Việt Digital** • [softviet.vn](https://softviet.vn) • Zalo 0972.555.414
