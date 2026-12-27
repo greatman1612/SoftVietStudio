@@ -111,12 +111,35 @@ namespace SoftVietSetup {
     foreach(string v in releases){Directory.CreateDirectory(Path.Combine(v,"app"));File.WriteAllText(Path.Combine(v,".setup-candidate"),Path.GetFileName(v));File.WriteAllText(Path.Combine(v,"app","vieneu_studio.py"),"fixture");}
     Directory.CreateDirectory(Path.Combine(releases[2],"runtime"));Directory.CreateDirectory(Path.Combine(releases[3],"kokoro-model"));File.WriteAllText(Path.Combine(releases[4],"unknown.txt"),"user data");File.WriteAllText(Path.Combine(releases[9],".setup-candidate"),"foreign");
     string dataRoot=Path.Combine(cleanRoot,"data");Directory.CreateDirectory(dataRoot);File.WriteAllText(Path.Combine(dataRoot,"private.wav"),"private");
-    Func<string,string,string> mkState=(r,k)=>new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string,object>{{"release_dir",r},{"app",Path.Combine(r,"app")},{"kokoro_data_dir",k},{"data_dir",dataRoot}});
+    // Real CPython 3.13 pyvenv.cfg shape: the creation command contains the venv's own path;
+    // the old implementation incorrectly protected a stale candidate from its own command.
+    string externalPython=Path.Combine(cleanRoot,"external python fixture","python.exe");Directory.CreateDirectory(Path.GetDirectoryName(externalPython));File.WriteAllText(externalPython,"python fixture");
+    string crossPython=Path.Combine(releases[5],"venv-gpu","Scripts","python.exe");
+    Directory.CreateDirectory(Path.GetDirectoryName(crossPython));File.WriteAllText(crossPython,"cross fixture");
+    Func<string,string,string> cfgText=(env,py)=>"home = "+Path.GetDirectoryName(py)+"\ninclude-system-site-packages = false\nversion = 3.13.17\nexecutable = "+py+"\ncommand = "+py+" -m venv "+env+"\n";
+    Func<string,string,string,string> makeVenv=(r,kind,py)=>{
+     string v=Path.Combine(r,kind),scripts=Path.Combine(v,"Scripts");Directory.CreateDirectory(scripts);
+     File.WriteAllText(Path.Combine(scripts,"pythonw.exe"),"pythonw fixture");File.WriteAllText(Path.Combine(v,"pyvenv.cfg"),cfgText(v,py));return Path.Combine(scripts,"pythonw.exe");
+    };
+    makeVenv(releases[0],"venv-cpu",externalPython);
+    makeVenv(releases[5],"venv-gpu",externalPython);
+    makeVenv(releases[6],"venv-cpu",externalPython);
+    makeVenv(releases[7],"venv-cpu",crossPython);
+    Func<string,string,string> mkState=(r,k)=>new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string,object>{{"release_dir",r},{"app",Path.Combine(r,"app")},{"python",Path.Combine(r,"venv-cpu","Scripts","pythonw.exe")},{"kokoro_data_dir",k},{"data_dir",dataRoot}});
     File.WriteAllText(cleanState,mkState(releases[6],Path.Combine(releases[1],"kokoro")));
     using(var tx=new ActivationTransaction(cleanRoot,cleanFolders,Silent)){tx.AddText(cleanState,mkState(releases[7],Path.Combine(releases[1],"kokoro")));tx.Commit(NoCancel,null);}
     Func<string[]> refs=()=>new[]{Path.Combine(releases[5],"app","vieneu_studio.py")};
     var cleanupPlan=VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.Scan(cleanRoot,cleanFolders,refs));
     Assert(cleanupPlan.Count==10&&cleanupPlan.Count(x=>x.Deletable)==1&&cleanupPlan.Single(x=>x.Deletable).Path==releases[0],"cleanup plan protected incorrect releases");
+    var noLive=VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.Scan(cleanRoot,cleanFolders,()=>new string[0]));
+    Assert(noLive.Single(x=>x.Path==releases[0]).Deletable&&!noLive.Single(x=>x.Path==releases[5]).Deletable,"self command incorrectly protected old release or cross-runtime dependency lost");
+    string activeCfg=Path.Combine(releases[7],"venv-cpu","pyvenv.cfg"),goodCfg=File.ReadAllText(activeCfg);
+    foreach(string bad in new[]{null,"","home = relative\ncommand = unknown",goodCfg+"unknown = "+releases[0],goodCfg.Replace(" -m venv "," -m unsupported ")}){
+     if(bad==null)File.Delete(activeCfg);else File.WriteAllText(activeCfg,bad);
+     try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.Scan(cleanRoot,cleanFolders,refs));throw new Exception("missing/malformed active configuration accepted");}catch(IOException){}
+    }
+    File.WriteAllText(activeCfg,goodCfg);
+    report.Add("PASS real pyvenv.cfg self-target ignored; cross-version runtime references protected independently of live links; missing or malformed active config blocks cleanup.");
     // A changed process reference after preview blocks the selected deletion.
     try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,()=>new[]{releases[0]},new[]{releases[0]}));throw new Exception("changed reference not protected");}catch(IOException){}
     try{VersionCleanup.WithLock(cleanRoot,()=>VersionCleanup.DeleteSelected(cleanRoot,cleanFolders,refs,new[]{releases[0],releases[7]}));throw new Exception("protected mixed selection accepted");}catch(IOException){}

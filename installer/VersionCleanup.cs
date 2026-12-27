@@ -67,6 +67,49 @@ namespace SoftVietSetup {
    return true;
   }
   static void AddStateRefs(Dictionary<string,object> obj,List<string> refs){foreach(string key in new[]{"release_dir","app","python","kokoro_data_dir","data_dir"}){string val=Get(obj,key);if(!String.IsNullOrWhiteSpace(val))refs.Add(Full(val));}}
+  static string ConfigPath(string raw,string source){
+   // CPython 3.13 records absolute Windows paths, optionally quoted. Never infer a
+   // relative/short path, interpolate environment variables, or resolve a linked alias.
+   string v=raw.Trim();
+   if(v.Length>1&&v[0]=='"'&&v[v.Length-1]=='"')v=v.Substring(1,v.Length-2);
+   if(!Regex.IsMatch(v,@"^[A-Za-z]:[\\/]")||v.IndexOf('"')>=0||v.IndexOf('%')>=0||Regex.IsMatch(v,@"[A-Za-z0-9]{1,6}~[0-9]+",RegexOptions.IgnoreCase))
+    throw new IOException("Unknown Python runtime path in "+source);
+   string full=Full(v);
+   for(string current=full;!String.IsNullOrEmpty(current);current=Path.GetDirectoryName(current))
+    if(File.Exists(current)||Directory.Exists(current))NoLink(current);
+   return full;
+  }
+  static void AddVenvRefs(string owner,string env,List<string> refs){
+   NoLink(env);string cfg=Path.Combine(env,"pyvenv.cfg");
+   if(!File.Exists(cfg))throw new IOException("Missing Python environment metadata: "+cfg);
+   NoLink(cfg);if(new FileInfo(cfg).Length>64*1024)throw new IOException("Python environment metadata too large.");
+   var values=new Dictionary<string,string>(Comparer);
+   foreach(string raw in File.ReadAllLines(cfg)){
+    if(String.IsNullOrWhiteSpace(raw))continue;int i=raw.IndexOf('=');
+    if(i<=0)throw new IOException("Invalid Python environment metadata: "+cfg);
+    string key=raw.Substring(0,i).Trim(),value=raw.Substring(i+1).Trim();
+    if(!new[]{"home","include-system-site-packages","version","executable","command","prompt"}.Contains(key,Comparer)||String.IsNullOrWhiteSpace(value)||values.ContainsKey(key))
+     throw new IOException("Unknown or duplicate Python environment metadata: "+cfg);
+    values.Add(key,value);
+   }
+   string home,exe,command,version,include;
+   if(!values.TryGetValue("home",out home)||!values.TryGetValue("executable",out exe)||!values.TryGetValue("command",out command)||
+      !values.TryGetValue("version",out version)||!Regex.IsMatch(version,@"^3\.13\.\d+$")||
+      !values.TryGetValue("include-system-site-packages",out include)||!new[]{"false","true"}.Contains(include,Comparer))
+    throw new IOException("Incomplete or unsupported Python environment metadata: "+cfg);
+   // CPython serializes source executable + " -m venv " + the target path without
+   // necessarily quoting paths containing spaces. The target is provenance, not a dependency.
+   // Only accept the exact installer shape; preserve everything if any other command is uncertain.
+   const string separator=" -m venv ";int split=command.IndexOf(separator,StringComparison.Ordinal);
+   if(split<=0||command.IndexOf(separator,split+separator.Length,StringComparison.Ordinal)>=0)
+    throw new IOException("Unrecognized venv creation command: "+cfg);
+   string source=ConfigPath(command.Substring(0,split),cfg),target=ConfigPath(command.Substring(split+separator.Length),cfg);
+   if(!Comparer.Equals(target,Full(env)))throw new IOException("Venv command target differs from its directory: "+cfg);
+   // Do not register paths inside this same version: a venv's own location is
+   // not a reason to preserve that version. Actual cross-version bases are retained.
+   foreach(string d in new[]{ConfigPath(home,cfg),ConfigPath(exe,cfg),source})
+    if(!Within(d,Full(owner)))refs.Add(d);
+  }
   internal static List<CleanupEntry> Scan(string root,string[] folders,Func<string[]> references){
    root=Full(root);SafeAncestors(root);if(!Program.Marked(root))throw new IOException("Not an installer-owned Studio root.");
    string pending=ActivationTransaction.Pending(root);if(Directory.Exists(pending)||File.Exists(pending))throw new IOException("Pending activation: run setup recovery before disk cleanup.");
@@ -77,12 +120,19 @@ namespace SoftVietSetup {
    string previousRaw=ActivationTransaction.PreviousState(root,folders);
    if(previousRaw==null)throw new IOException("Previous rollback release uncertain; cleanup blocked.");
    var previous=Parse(previousRaw);var refs=new List<string>();AddStateRefs(state,refs);AddStateRefs(previous,refs);
-   // Existing retained venvs can use a Python runtime in another release.
+   // Validate the active environment independently, even if an expected venv folder vanished.
+   string activePython=Get(state,"python");
+   if(String.IsNullOrWhiteSpace(activePython))throw new IOException("Active Python environment uncertain; cleanup blocked.");
+   activePython=ConfigPath(activePython,statePath);
+   var expected=new[]{"venv-cpu","venv-gpu"}.Select(v=>Path.Combine(Full(active),v,"Scripts","pythonw.exe"));
+   if(!expected.Contains(activePython,Comparer)||!File.Exists(activePython))throw new IOException("Active Python environment uncertain; cleanup blocked.");
+   // Existing venvs may use a Python runtime in another release; only parsed cross-version
+   // dependencies protect the other version, never a venv's own creation destination.
    foreach(string p in Directory.GetDirectories(versions)){
     if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)continue;
     foreach(string env in new[]{"venv-cpu","venv-gpu"}){
-     string d=Path.Combine(p,env),cfg=Path.Combine(d,"pyvenv.cfg");if(!Directory.Exists(d))continue;
-     NoLink(d);if(File.Exists(cfg)){NoLink(cfg);foreach(string line in File.ReadAllLines(cfg))refs.Add(line);}
+     string d=Path.Combine(p,env);if(!Directory.Exists(d))continue;
+     AddVenvRefs(p,d,refs);
     }
    }
    refs.AddRange(references());
