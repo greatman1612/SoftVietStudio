@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,7 +11,7 @@ namespace SoftVietSetup {
   internal InstallLayout(string root) {
    Root=Path.GetFullPath(root); Versions=Path.Combine(Root,"versions");
    GuardDirectory(Versions);
-   Id="2.5.0-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
+   Id="2.5.1-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
    Release=Path.Combine(Versions,Id); Directory.CreateDirectory(Release);
    File.WriteAllText(Path.Combine(Release,".setup-candidate"),Id,new UTF8Encoding(false));
    App=Path.Combine(Release,"app"); Data=Path.Combine(Root,"data"); GuardDirectory(Data);
@@ -166,11 +166,18 @@ namespace SoftVietSetup {
    string journal=Path.Combine(p,JournalName),idfile=Path.Combine(p,"transaction.id");NotLink(idfile);
    if(!File.Exists(journal)) {
     // No file replacement occurs before durable journal creation.
-    string unprepared=File.Exists(idfile)?File.ReadAllText(idfile):Guid.NewGuid().ToString("N");
-    if(!TxId(unprepared))throw new IOException("Invalid unprepared activation id");
+    // A crash can interrupt creation of transaction.id. Nothing has been applied until
+    // journal.bin exists, so preserve the original bytes in history under a new identifier.
+    // A committed marker without its journal is suspicious: do not silently archive it.
+    string committedWithoutJournal=Path.Combine(p,"committed.flag");
+    NotLink(committedWithoutJournal);
+    if(File.Exists(committedWithoutJournal)||Directory.Exists(committedWithoutJournal)||Directory.Exists(journal))throw new IOException("Activation journal missing despite commit evidence.");
+    string unprepared=File.Exists(idfile)?File.ReadAllText(idfile):"";
+    if(!TxId(unprepared)){unprepared=Guid.NewGuid().ToString("N");log("Unprepared transaction ID missing or malformed; preserving original files in activation history.");}
     Archive(root,p,unprepared);log("Đã lưu giao dịch chưa kích hoạt; bản đang dùng không thay đổi.");return;
    }
    string txid;var entries=ReadJournal(root,folders,p,out txid);
+   if(!File.Exists(idfile)||!Same(File.ReadAllText(idfile),txid))log("Activation ID metadata differs; recovering using the validated durable journal.");
    string committed=Path.Combine(p,"committed.flag");NotLink(committed);
    bool done=File.Exists(committed)&&File.ReadAllText(committed)==txid;
    if(!done){
@@ -179,6 +186,20 @@ namespace SoftVietSetup {
     log("Đã hoàn tác giao dịch kích hoạt; bản cài cũ được giữ nguyên.");
    } else log("Đã xác nhận giao dịch kích hoạt trước đó hoàn thành.");
    foreach(var r in entries)RemoveStage(r,log);Archive(root,p,txid);
+  }
+  internal static string PreviousState(string root,string[] folders) {
+   string state=Path.Combine(root,"installed.json"),history=Path.Combine(root,".setup-activation-history");
+   if(!File.Exists(state)||!Directory.Exists(history))return null;
+   NotLink(state);NotLink(history);string hash=Program.Hash(state);
+   foreach(string p in Directory.GetDirectories(history)){
+    NotLink(p);string journal=Path.Combine(p,JournalName),commit=Path.Combine(p,"committed.flag");
+    NotLink(journal);NotLink(commit);if(!File.Exists(journal)||!File.Exists(commit))continue;
+    string id;var records=ReadJournal(root,folders,p,out id);
+    if(File.ReadAllText(commit)!=id)throw new IOException("Activation history commit marker invalid.");
+    for(int i=0;i<records.Count;i++)if(Same(records[i].Target,state)&&Same(records[i].NewHash,hash))
+     return records[i].HadOld?File.ReadAllText(Backup(p,i)):"{}";
+   }
+   return null;
   }
   public void Dispose(){
    if(finalized)return;
@@ -225,11 +246,19 @@ namespace SoftVietSetup {
    void Resolve(IntPtr window,uint flags);
    void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
   }
-  static string ReadTarget(string path){
+  internal static string ReadTarget(string path){
    object link=new ShellLink();try{
     ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Load(path,0);
     var buffer=new StringBuilder(4096);((IShellLinkW)link).GetPath(buffer,buffer.Capacity,IntPtr.Zero,4);
     return buffer.ToString();
+   }finally{Release(link);}
+  }
+  internal static string ReadReference(string path){
+   object link=new ShellLink();try{
+    ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Load(path,0);
+    var sc=(IShellLinkW)link;var target=new StringBuilder(4096);var args=new StringBuilder(8192);var work=new StringBuilder(4096);
+    sc.GetPath(target,target.Capacity,IntPtr.Zero,4);sc.GetArguments(args,args.Capacity);sc.GetWorkingDirectory(work,work.Capacity);
+    return target.ToString()+"\n"+args.ToString()+"\n"+work.ToString();
    }finally{Release(link);}
   }
   static void Release(object v){try{if(v!=null)Marshal.FinalReleaseComObject(v);}catch{}}

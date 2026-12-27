@@ -1,4 +1,4 @@
-# Soft Việt Studio 2.5.0
+# Soft Việt Studio 2.5.1
 
 **Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
@@ -9,20 +9,28 @@ tài khoản hay API key.
 
 ## Tải về
 
-- [Bộ cài mới nhất trên GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest)
-- [Hướng dẫn cài đặt](HUONG-DAN.md)
+- [Windows: bộ cài ZIP/EXE chính thức mới nhất](https://github.com/greatman1612/SoftVietStudio/releases/latest) — mở **Assets** và chọn gói Windows.
+- [macOS: bộ cài DMG chính thức mới nhất](https://github.com/greatman1612/SoftVietStudio/releases/latest) — mở **Assets** và chọn gói macOS; nếu bản mới nhất chưa có DMG, xem lịch sử phát hành để chọn bản macOS gần nhất.
+- [Hướng dẫn cài đặt và nâng cấp](HUONG-DAN.md) · [Lịch sử phiên bản](https://github.com/greatman1612/SoftVietStudio/releases)
 
-Chỉ tải từ repo chính thức và xác minh SHA-256 đi kèm. Bộ cài chưa có chữ ký
-mã thương mại; không vô hiệu hóa các tính năng bảo mật Windows. Không cài
-bản 2.4.0 vì lỗi phụ thuộc đã được xác nhận.
+Tải tệp kiểm tra SHA-256 tương ứng với gói và phiên bản bạn chọn. Trang Releases
+là nơi phát hành chính thức; mã nguồn trên nhánh đang phát triển và tệp CI không
+phải bộ cài phát hành. Nếu phiên bản 2.5.1 chưa xuất hiện tại Releases, hãy dùng
+bản ổn định đã công bố. Không tải bộ cài từ liên kết lạ, không vô hiệu hóa
+SmartScreen, antivirus hoặc các tính năng bảo mật của hệ điều hành. Bản Windows
+chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ thuộc đã xác nhận.
 
 ## Bộ cài macOS
 
-- [Tải DMG Soft Việt Studio 2.5.0](https://github.com/greatman1612/SoftVietStudio/releases/download/v2.5.0/SoftViet-Studio-2.5.0-macOS.dmg) · [SHA-256](https://github.com/greatman1612/SoftVietStudio/releases/download/v2.5.0/SHA256SUMS-macOS.txt)
-- Apple Silicon và Intel; yêu cầu macOS 14+, kiểm thử cài sạch thực tế trên macOS 15 cả hai kiến trúc. Sử dụng CPU ONNX, Python riêng cục bộ; không cần Homebrew hoặc GPU.
-- Kéo app vào Applications, mở và chọn cài đặt lần đầu. Sau khi tải model có thể dùng offline, gồm tiếng Việt, clone, tiếng Anh tùy chọn.
-- Ứng dụng ký ad-hoc, chưa ký Apple Developer ID/notarized. Xác minh nguồn và SHA-256, không tắt bảo mật hệ điều hành.
-- [Hướng dẫn macOS](macos/HUONG-DAN-MACOS.txt) · [Mã đóng gói](macos/README.md) · [CI macOS](https://github.com/greatman1612/SoftVietStudio/actions/runs/52053375496)
+- Apple Silicon và Intel, macOS 14 trở lên. Sử dụng CPU ONNX và Python riêng cục bộ;
+  không cần Homebrew hoặc GPU.
+- Kéo ứng dụng vào Applications, mở và chọn cài đặt lần đầu. Sau khi chuẩn bị
+  thành công có thể dùng offline, gồm tiếng Việt, clone, tiếng Anh tùy chọn.
+- Ứng dụng ký ad-hoc, chưa ký Apple Developer ID/notarized. Xác minh nguồn và
+  SHA-256, không tắt bảo mật hệ điều hành.
+- [Hướng dẫn macOS](macos/HUONG-DAN-MACOS.txt) · [Mã đóng gói](macos/README.md)
+  · [Kiểm thử tự động](https://github.com/greatman1612/SoftVietStudio/actions)
+
 ## Tính năng
 
 - 25 giọng tiếng Việt gốc + 6 giọng trẻ em mô phỏng.
@@ -43,6 +51,19 @@ cài giữ lại; riêng một bản cài CPU cần khoảng 8 GiB, GPU khoảng
 dung lượng tiếng Anh khi chọn cài Kokoro. GPU dùng NVIDIA tương thích CUDA
 12.8, bộ cài kiểm tra VRAM 6 GiB và driver >= 570.65. Windows ARM64 chưa được
 hỗ trợ.
+
+## Nâng cấp và bảo trì an toàn trên Windows
+
+Mở bộ cài chính thức, đóng Studio trước khi nâng cấp và chọn đúng thư mục
+đã do bộ cài quản lý. Sao lưu thư mục `data` trước khi thao tác. Mỗi phiên bản
+được chuẩn bị trong môi trường riêng; tránh xóa bản đang hoạt động khi bản mới
+chưa được xác nhận. Chức năng dọn bản cũ là tùy chọn, không tự xóa sau khi cài đặt hoặc nâng cấp.
+Trong bộ cài chọn **Dung lượng...**, xem các mục có thể dọn cùng dung lượng
+ước tính; không có mục nào được đánh dấu sẵn. Chọn riêng những mục muốn xóa,
+bấm **Xóa mục đã chọn** rồi xác nhận. Bản đang sử dụng, bản trước để khôi phục,
+bản đang chạy hoặc đang chuẩn bị, liên kết thư mục, Kokoro, `data` và các bản
+có runtime/model hoặc nội dung không nhận diện được đều được bảo vệ.
+Không tự xóa các thư mục bằng tay nếu không biết chính xác vai trò.
 
 ## Mã nguồn, bộ cài và kiểm thử
 

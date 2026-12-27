@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.0
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.1
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.5.0 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.5.1 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS
@@ -42,12 +42,20 @@ SOFT VIỆT GIỌNG ĐỌC TIẾNG ANH – KOKORO
 
 
 
-PHIÊN BẢN 2.3 – GIỌNG NHÂN VẬT TRẺ EM
+GIỌNG NHÂN VẬT TRẺ EM
 Chọn Tiếng Việt hoặc English → Phong cách giọng đọc → Trẻ em (mô phỏng).
 6 giọng tiếng Việt (bé trai/bé gái ba miền) + 4 giọng tiếng Anh (Mỹ/Anh). Đây là giọng nhân vật tổng hợp từ giọng có sẵn, xử lý cao độ và âm sắc offline; không phải mẫu giọng trẻ em thật. Có thể nghe thử như các giọng khác; không tải thêm mô hình.
 
-Bản 2.4 làm mới nhận diện, không đổi dữ liệu, đường dẫn cài đặt, mô hình hoặc lịch sử cá nhân. Shortcut cũ vẫn mở đúng ứng dụng.
-
-Bộ cài 2.4.1: sửa phiên bản Pillow từ 12.4.0 không tồn tại thành 12.3.0 chính thức. Các tính năng Studio 2.4 không thay đổi.
-
-Bộ cài 2.4.2 đã mở chỉnh tốc độ trên tất cả chế độ, giữ nguyên cao độ và không tải thêm mô hình.
+PHIÊN BẢN 2.5.1 – CÀI ĐẶT VÀ BẢO TRÌ AN TOÀN
+Bộ cài chính thức cho Windows/macOS và tệp kiểm tra SHA-256:
+https://github.com/greatman1612/SoftVietStudio/releases/latest
+Chọn đúng gói hệ điều hành ở mục Assets; phiên bản đang phát triển chưa phải bản phát hành.
+Đóng Studio và sao lưu toàn bộ thư mục data trước khi nâng cấp hoặc bảo trì.
+Dọn phiên bản cũ trên Windows là thao tác không bắt buộc. Mở bộ cài rồi bấm Dung lượng...
+Danh sách không được chọn sẵn. Chỉ đánh dấu những mục muốn dọn, bấm Xóa mục đã chọn
+và xác nhận các đường dẫn cùng dung lượng dự kiến. Không tự động xóa sau khi nâng cấp.
+Giữ bản đang sử dụng, bản trước để khôi phục, bản đang chạy/đang chuẩn bị, liên kết,
+Kokoro, thư mục dữ liệu cá nhân và các bản có runtime/model/nội dung không nhận diện.
+Không tự xóa thư mục không được bộ cài nhận diện; giữ lại log để hỗ trợ nếu có lỗi.
+Nếu model tải dở hay hỏng, mở lại bộ cài với Internet để phần chuẩn bị kiểm tra và phục hồi model đúng phiên bản. Sử dụng offline không tự tải lại.
+Trên macOS, tham khảo hướng dẫn bảo trì riêng đi cùng DMG; không tự xóa phiên bản cũ.

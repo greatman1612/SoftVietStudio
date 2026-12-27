@@ -1,4 +1,4 @@
-# Kiểm thử Soft Việt Studio 2.5.0
+# Kiểm thử Soft Việt Studio 2.5.1
 
 ## Kiểm thử tự động
 
@@ -39,7 +39,7 @@ Mẫu kiểm thử giọng điệu chỉ là metadata tên/loại/vùng/phong c�
 
 ```powershell
 .\installer\build.ps1
-$exe = (Get-Item .\dist\SoftViet-Studio-Setup-2.5.0.exe).FullName
+$exe = (Get-Item .\dist\SoftViet-Studio-Setup-2.5.1.exe).FullName
 $qa = Join-Path $env:TEMP ("softviet-extract-"+[guid]::NewGuid().ToString("N"))
 $p = Start-Process -FilePath $exe -ArgumentList ('--self-test "' + $qa + '"') -WindowStyle Hidden -Wait -PassThru
 $p.ExitCode
@@ -97,3 +97,5 @@ Trong GitHub Actions, job GPU chỉ chạy nếu chọn real_gpu từ nhánh mai
 ## Giới hạn
 
 Kiểm thử mock không chứng minh chất lượng giọng tự nhiên, tốc độ GPU, máy người dùng cụ thể, tương thích tất cả driver hay ký số installer. Test offline chặn Python socket và bắt buộc cache mode, không tương đương thử nghiệm ngắt Internet toàn máy. EXE CI chưa được ký chứng thư thương mại. Kiểm thử transaction không cài thật toàn bộ qua giao diện Windows; kiểm thử tải model thực tế là job tách riêng có lựa chọn.
+
+Các fixture 2.5.1 bổ sung: `test_model_repair.py` (model hỏng, offline, lỗi tải và đường dẫn), `test_kokoro_preferences.py` (JSON sai hình dạng), recovery transaction chưa có ID hợp lệ và an toàn dọn phiên bản. macOS kiểm thử bảo trì với `python macos/test_maintenance.py` trong CI.

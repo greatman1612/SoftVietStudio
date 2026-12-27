@@ -1,5 +1,14 @@
 # Nhật ký phiên bản
 
+## 2.5.1 – 27/12/2026
+
+- Phục hồi tệp model thiếu/hỏng chỉ trong bước chuẩn bị trực tuyến: kiểm tra revision và SHA-256, cách ly lỗi; chế độ offline vẫn không truy cập mạng.
+- Bảo trì phiên bản cũ theo lựa chọn và xác nhận riêng; giữ bản hiện hành, bản dự phòng, Kokoro được tham chiếu và dữ liệu người dùng.
+- Phục hồi giao dịch chưa tạo journal khi `transaction.id` thiếu/rỗng/sai định dạng; không bỏ qua journal đã tạo nhưng hỏng.
+- Đọc cấu hình Kokoro an toàn kể cả JSON sai kiểu; khôi phục từng trường hợp lệ.
+- CI macOS chạy khi mã dùng chung thay đổi và khi push main; bổ sung fixture bảo trì Windows/macOS và kiểm thử hồi quy.
+- Đồng bộ hướng dẫn, thương hiệu, đường dẫn tải; lưu bản Windows 2.4.1 vào Releases riêng không đánh dấu latest.
+
 ## 2.5.0 – 27/12/2026
 
 - Tách cài đặt tiếng Anh tùy chọn khỏi phần tiếng Việt; báo cảnh báo riêng nếu Kokoro không chuẩn bị hoặc kiểm thử thành công.

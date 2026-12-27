@@ -6,7 +6,7 @@ from vieneu_studio_backend import _verify_model_file
 class ModelIntegrityTests(unittest.TestCase):
     def test_verified_then_tampered_or_missing(self):
         with tempfile.TemporaryDirectory(prefix='sv-model-integrity-') as d:
-            p=Path(d);repo=p/'hub'/'models--official';repo.mkdir(parents=True)
+            p=Path(d).resolve();repo=p/'hub'/'models--official';repo.mkdir(parents=True)
             f=repo/'artifact';f.write_bytes(b'pinned')
             info={'size':6,'sha256':hashlib.sha256(b'pinned').hexdigest()}
             _verify_model_file(f,repo,info)

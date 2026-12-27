@@ -1,7 +1,8 @@
-# Soft Việt Studio 2.5.0 for macOS
+# Soft Việt Studio 2.5.1 for macOS
 
-This is a separate macOS packaging layer, intentionally not changing the released
-Windows payload or its SHA-256. It adapts shared UI playback to native afplay/open,
+This is a separate macOS packaging layer for the current shared 2.5.1 application
+payload. Previously released artifacts and checksums remain immutable. It adapts
+shared UI playback to native afplay/open,
 selects CPU ONNX wheels for CPython 3.13 (arm64 or Intel), uses separate pinned
 Kokoro Runtime wheels, and pins Python standalone 3.13.18 from Astral.
 
@@ -13,7 +14,32 @@ No Homebrew, Python system modification, or sudo is required. Source app remains
 offline once models are downloaded. The Apple Silicon and Intel locks are
 separate because current ONNX and Numba wheels have stopped publishing Mac Intel
 variants; Intel uses the last matching tested versions, 1.23.2/0.62.1, with
-NumPy 2.3.5. Both native GitHub Actions macOS 15 runner jobs passed the clean install, pinned model preset/clone, Kokoro US/UK offline and 2/2 hidden Tk integration tests. See https://github.com/greatman1612/SoftVietStudio/actions/runs/52053375496. Physical machine acceptance and Apple Developer ID notarization remain separate.
+NumPy 2.3.5. Both native GitHub Actions macOS 15 runner jobs for the earlier 2.5.0 build passed clean installation, pinned model preset/clone, Kokoro US/UK offline and hidden Tk integration. See https://github.com/greatman1612/SoftVietStudio/actions/runs/52053375496. 2.5.1 requires its own CI results; the workflow now triggers for shared payload and test changes as well. Physical machine acceptance and Apple Developer ID notarization remain separate.
+
+### Optional maintenance (never automatic)
+
+If you have completed the 2.5.1 upgrade, open Terminal and list retained versions:
+
+```bash
+"/Applications/Soft Viet Studio.app/Contents/Resources/maintenance.command"
+```
+
+To remove one explicitly eligible version, copy its exact name from the list:
+
+```bash
+"/Applications/Soft Viet Studio.app/Contents/Resources/maintenance.command" --delete 2.5.1-arm64-XXXXXXXX
+```
+
+Type the requested confirmation phrase in Terminal. No deletion occurs by default.
+The list shows estimated logical GiB for verified versions and actual disk free
+space. After a confirmed removal it reports actual free space before and after;
+APFS sharing and concurrent activity can cause recovery to differ from the estimate.
+Current and previous rollback candidates, cross-version Kokoro references, running
+or uncertain processes, linked/unverified files, and the shared data directory are
+not removed. The 2.5.0 installer did not issue ownership markers, so its directories
+are intentionally kept as unverified. Keep the DMG and back up shared data before
+any separate manual administration. The setup lock coordinates maintenance with
+installer activation; a stale lock causes a safe refusal, not automatic removal.
 
 Build on macOS: bash macos/build.sh
 Test real first installation: see the macOS workflow. The output app is
