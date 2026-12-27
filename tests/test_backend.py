@@ -61,7 +61,7 @@ class BackendTests(unittest.TestCase):
             for key in ("vieneu","moss_cpu","moss_gpu")
         }}
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             cache = root/"hub"
             mf = root/"fixture-lock.json"
             mf.write_text(json.dumps(manifest),encoding="utf8")
@@ -99,7 +99,7 @@ class BackendTests(unittest.TestCase):
         payload = b"synthetic blob"
         info = {"size":len(payload), "sha256":hashlib.sha256(payload).hexdigest()}
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             repo = root/"hub/models--official--repo"
             repo.mkdir(parents=True)
             shared = root/"hub/blobs"/info["sha256"][:2]/info["sha256"]
@@ -119,7 +119,7 @@ class BackendTests(unittest.TestCase):
 
     def test_offline_flags_and_private_cache(self):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {}, clear=False):
-            root = Path(d)
+            root = Path(d).resolve()
             os.environ.pop("VIENEU_CACHE_DIR", None)
             os.environ["HF_HOME"] = str(root/"unrelated")
             configure_environment(root, prepare=False)
@@ -130,6 +130,22 @@ class BackendTests(unittest.TestCase):
             configure_environment(root, prepare=True)
             self.assertNotIn("HF_HUB_OFFLINE", os.environ)
             self.assertNotIn("TRANSFORMERS_OFFLINE", os.environ)
+
+    def test_configure_environment_canonicalizes_explicit_cache_alias(self):
+        # Production configure_environment normalizes the explicitly selected
+        # cache root before handing it to the strict integrity verifier.
+        # Keep this fixture portable: Windows TemporaryDirectory may already
+        # use an 8.3 alias; the ".." component is an additional alias on all OSes.
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {}, clear=False):
+            base = Path(d)
+            (base / "alias").mkdir()
+            explicit = base / "alias" / ".." / "selected-cache"
+            os.environ["VIENEU_CACHE_DIR"] = str(explicit)
+            configure_environment(base, prepare=False)
+            expected = explicit.resolve()
+            self.assertEqual(Path(os.environ["HF_HOME"]), expected)
+            self.assertEqual(Path(os.environ["HF_HUB_CACHE"]), expected / "hub")
+            self.assertEqual(Path(os.environ["HF_HUB_CACHE"]).resolve(), expected / "hub")
 
 
 if __name__ == "__main__":
