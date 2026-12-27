@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 import webbrowser
 
-from vieneu_studio_core import CHILD_STYLE, QUALITY_OPTIONS
+from vieneu_studio_core import CHILD_STYLE, QUALITY_OPTIONS, MAX_JOB_CHARS
 from vieneu_voice_library import GENDERS, REGIONS, STYLES
 from vieneu_studio_ui_common import ALL, CLONE, ENGLISH, LIBRARY, MODES, PRESET, STUDIO_VERSION
 
@@ -151,6 +151,8 @@ class StudioLayoutMixin:
         right = ttk.Frame(create, padding=12, style="Card.TFrame")
         right.grid(row=0, column=1, sticky="nsew")
         ttk.Label(right, text="2. Soạn nội dung", style="Section.TLabel").pack(anchor="w")
+        ttk.Label(right,text="Tối đa 100.000 ký tự/lần · Tự chia theo đoạn, ghép thành một WAV.",
+                  style="Card.TLabel",font=("Segoe UI",9),wraplength=650).pack(anchor="w")
         ttk.Label(right, textvariable=self.current, style="Card.TLabel", wraplength=650).pack(anchor="w", pady=(3,6))
         controls = ttk.Frame(right, style="Card.TFrame")
         controls.pack(fill="x", pady=(0,4))
@@ -188,6 +190,12 @@ class StudioLayoutMixin:
         self.play_last_btn = ttk.Button(bar, text="Nghe gần nhất", command=lambda: self.play(self.latest))
         self.play_last_btn.pack(side="left", padx=(6,0))
         ttk.Button(bar, text="Dừng nghe", command=self.stop).pack(side="left", padx=(6,0))
+        progress_row=ttk.Frame(right,style="Card.TFrame")
+        progress_row.pack(fill="x",pady=(6,0))
+        self.cancel_btn=ttk.Button(progress_row,text="Hủy tạo",command=self.cancel_render,state="disabled")
+        self.cancel_btn.pack(side="right",padx=(6,0))
+        self.render_progress=ttk.Progressbar(progress_row,mode="determinate",maximum=1,value=0)
+        self.render_progress.pack(side="left",fill="x",expand=True)
         ttk.Label(right, textvariable=self.last_label, style="Card.TLabel", wraplength=450).pack(anchor="w", pady=(6,0))
         top = ttk.Frame(library)
         top.pack(fill="x", pady=(0,8))
@@ -254,7 +262,7 @@ class StudioLayoutMixin:
     def count_text(self, _event=None):
         if self.editor.edit_modified():
             n = len(self.editor.get("1.0","end-1c"))
-            self.counter.set(f"{n:,}".replace(",",".") + " / 6.000 ký tự")
+            self.counter.set(f"{n:,} / {MAX_JOB_CHARS:,} ký tự".replace(",", "."))
             self.editor.edit_modified(False)
             self.refresh_buttons()
 

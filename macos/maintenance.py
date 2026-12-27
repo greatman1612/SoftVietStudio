@@ -18,8 +18,8 @@ import time
 PRODUCT = "vn.softviet.studio"
 MARKER = ".softviet-owned.json"
 VERSION_NAME = re.compile(r"(?P<release>\d+\.\d+\.\d+)-(?P<arch>arm64|x86_64)-[A-Za-z0-9]{8}\Z")
-SUPPORTED_OWNER_RELEASES = {"2.5.1"}  # Older unmarked directories are intentionally not inferred.
-CURRENT_RELEASES = {"2.5.0-macos", "2.5.1-macos"}
+SUPPORTED_OWNER_RELEASES = {"2.5.1", "2.5.2"}  # Older unmarked directories are intentionally not inferred.
+CURRENT_RELEASES = {"2.5.0-macos", "2.5.1-macos", "2.5.2-macos"}
 MAX_SCAN_ENTRIES = 200_000
 MAX_SCAN_SECONDS = 15
 GIB = 1024 ** 3

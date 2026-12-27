@@ -76,12 +76,12 @@ class StudioIntegration(TestCase):
         self.app.editor.edit_modified(True)
         self.app.count_text()
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.5.1")
-        self.assertIn("2.5.1",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.5.2")
+        self.assertIn("2.5.2",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
         with patch("tkinter.messagebox.showinfo") as info:
             self.app.about()
-            self.assertIn("2.5.1",info.call_args.args[1])
+            self.assertIn("2.5.2",info.call_args.args[1])
         self.text("Xin chao")
         self.app.speed.set("1.50")
         self.assertEqual(self.app.render(),"break")
@@ -124,7 +124,7 @@ class StudioIntegration(TestCase):
             self.assertAlmostEqual(app.latest["seconds"],2/.75,places=3,msg=mode)
         self.change_mode(ENGLISH)
         self.text("A mock English narration.")
-        def fake_render(data,history,text,key,label,speed):
+        def fake_render(data,history,text,key,label,speed,*,progress=None,cancel=None):
             self.assertEqual(speed,.75)
             self.assertTrue(key.startswith("kokoro:"))
             name="english-test.wav"

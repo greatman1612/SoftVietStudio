@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.1
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.2
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.5.1 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.5.2 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS
@@ -20,7 +20,13 @@ không gửi nội dung văn bản, mẫu giọng hoặc file WAV lên mạng.
      Chỉ clone giọng của mình hoặc có sự cho phép của người có giọng nói.
      Không dùng giọng tổng hợp để mạo danh hoặc gây hiểu nhầm.
    - Lưu mẫu đã được phép vào thư viện để sử dụng lại về sau.
-3. Nhập nội dung tối đa 6.000 ký tự mỗi lượt.
+3. Nhập nội dung tối đa 100.000 ký tự mỗi lượt (Việt, Anh, Clone, Đã lưu và
+   trẻ em mô phỏng). Studio tự chia theo câu/đoạn, giữ giọng và tốc độ rồi
+   ghép một file WAV hoàn chỉnh và chỉ ghi một mục vào lịch sử.
+   Theo dõi thanh tiến độ; bấm Hủy tạo để dừng sau đoạn đang xử lý.
+   Khi hủy hoặc gặp lỗi trong lúc tạo, WAV chưa hoàn chỉnh không được lưu
+   vào lịch sử. Văn bản rất dài cần nhiều thời gian và có thể cần vài GB
+   dung lượng trống. Nếu thiếu chỗ, hãy chia thành nhiều lượt nhỏ hơn.
 4. Chọn chất lượng phát âm và tốc độ từ 0,65x đến 1,50x (1x mặc định).
    Áp dụng cho giọng Việt, Anh, clone, thư viện và giọng trẻ em mô phỏng, cả nghe thử và WAV.
    VieNeu giữ cao độ bằng xử lý nhịp offline; Kokoro dùng tốc độ nguyên bản.

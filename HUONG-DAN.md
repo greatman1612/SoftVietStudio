@@ -1,7 +1,7 @@
-# Cài đặt và nâng cấp Soft Việt Studio 2.5.1
+# Cài đặt và nâng cấp Soft Việt Studio 2.5.2
 
 **Tải bản ổn định:** [GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest) → Assets.
-Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.5.1 chưa được phát hành, hãy dùng
+Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.5.2 chưa được phát hành, hãy dùng
 bản ổn định mới nhất đã công bố. Không dùng tệp từ nhánh phát triển hoặc CI.
 
 **macOS:** chọn DMG và tệp SHA-256 tương ứng trong Assets, xem [hướng dẫn
@@ -10,10 +10,10 @@ Các bước EXE bên dưới dành cho Windows.
 
 1. Tải ZIP Windows cùng tệp SHA-256 của phiên bản đã chọn. Giải nén, rồi đối
    chiếu chuỗi SHA-256 công bố với kết quả PowerShell của tệp EXE và, nếu có,
-   tệp ZIP. Ví dụ cho 2.5.1:
+   tệp ZIP. Ví dụ cho 2.5.2:
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.1.exe
+   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.2.exe
    ```
 
    Thay tên tệp theo phiên bản thực tế. Bộ cài chưa có chữ ký số thương mại;
@@ -29,8 +29,14 @@ Các bước EXE bên dưới dành cho Windows.
    chuẩn bị thành công, xem cảnh báo và nhật ký; không mất chức năng tiếng
    Việt đã kiểm thử. Có thể cài bổ sung sau bằng bộ cài cùng thư mục.
 5. Sau khi bộ cài báo hoàn tất, mở shortcut Soft Việt Studio. Lọc giọng,
-   chọn tốc độ 0,65x–1,50x, nhập nội dung tối đa 6.000 ký tự, nghe thử và
-   xuất WAV. 1x là tốc độ nguyên bản; tăng giảm để khớp nhịp đọc.
+   chọn tốc độ 0,65x–1,50x, nhập nội dung tối đa 100.000 ký tự mỗi lượt,
+   nghe thử và tạo WAV. 1x là tốc độ nguyên bản; tăng giảm để khớp nhịp đọc.
+   Studio tự chia văn bản thành các đoạn nhỏ, giữ đúng giọng và tốc độ, rồi
+   ghép thành một file WAV và một mục lịch sử. Tiến độ hiển thị số đoạn đã xong.
+   Có thể bấm **Hủy tạo**; Studio dừng sau đoạn đang xử lý và không lưu WAV
+   chưa hoàn chỉnh. Nội dung rất dài có thể mất nhiều thời gian và cần vài GB
+   ổ trống tùy giọng, ngôn ngữ và tốc độ; nếu thiếu chỗ, hãy chia thành nhiều
+   lượt nhỏ. Không đóng cưỡng bức chương trình trong lúc đang xuất file.
 6. Clone chỉ dùng mẫu có quyền sử dụng (WAV/FLAC rõ 3–8 giây, một người nói).
    Giọng trẻ em mô phỏng được tổng hợp từ preset, không dùng mẫu ghi âm trẻ em.
 7. Lịch sử và thư viện giọng được lưu trong thư mục data; không xóa thư mục
