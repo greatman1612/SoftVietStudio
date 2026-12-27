@@ -1,0 +1,4 @@
+# Preserve the exact byte hashes for the installer payload.
+payload/app/** -text
+installer/payload-manifest.json -text
+download/** -text
