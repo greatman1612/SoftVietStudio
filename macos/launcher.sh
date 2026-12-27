@@ -24,9 +24,9 @@ launch_current() {
  export KOKORO_DATA_DIR="$kokoro"
  exec "$current/venv/bin/python" "$current/app/vieneu_studio.py" --device cpu --data-dir "$root/data" --kokoro-data-dir "$kokoro"
 }
-if [[ "$version" == "2.5.1-macos" ]]; then launch_current; fi
-if [[ "$version" == "2.5.0-macos" ]]; then
- decision="$(/usr/bin/osascript -e 'button returned of (display dialog "Có bản Soft Việt Studio 2.5.1. Bản đang sử dụng và dữ liệu vẫn được giữ nguyên nếu cập nhật chưa hoàn tất." buttons {"Hủy", "Mở bản cũ", "Cập nhật"} default button "Cập nhật" cancel button "Hủy" with title "Soft Việt Studio")' || true)"
+if [[ "$version" == "2.5.2-macos" ]]; then launch_current; fi
+if [[ "$version" == "2.5.0-macos" || "$version" == "2.5.1-macos" ]]; then
+ decision="$(/usr/bin/osascript -e 'button returned of (display dialog "Có bản Soft Việt Studio 2.5.2. Bản đang sử dụng và dữ liệu vẫn được giữ nguyên nếu cập nhật chưa hoàn tất." buttons {"Hủy", "Mở bản cũ", "Cập nhật"} default button "Cập nhật" cancel button "Hủy" with title "Soft Việt Studio")' || true)"
  case "$decision" in
   "Mở bản cũ") launch_current ;;
   "Cập nhật") ;;

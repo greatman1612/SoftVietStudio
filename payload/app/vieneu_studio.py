@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from pathlib import Path
 import queue
+import threading
 import tkinter as tk
 from tkinter import messagebox
 
-from vieneu_studio_core import History, DEFAULT_QUALITY
+from vieneu_studio_core import History, DEFAULT_QUALITY, MAX_JOB_CHARS
 from vieneu_voice_library import VoiceLibrary
 import kokoro_engine as kokoro
 
@@ -37,6 +38,7 @@ class Studio(StudioLayoutMixin, StudioCatalogMixin, StudioHistoryMixin, StudioSy
         self.speed = tk.StringVar(value=f'{min(1.5,max(.65,self.english_pref["speed"])):.2f}')
         self.last_mode = PRESET
         self.busy = "load"
+        self.render_cancel = threading.Event()
         self.voices, self.custom_voices, self.voice_ids = [], [], []
         self.library_rows = {}
         self.active_voice = None
@@ -57,7 +59,7 @@ class Studio(StudioLayoutMixin, StudioCatalogMixin, StudioHistoryMixin, StudioSy
         self.current = tk.StringVar(value="Chưa chọn giọng")
         self.sample_label = tk.StringVar(value="Chưa chọn file mẫu")
         self.last_label = tk.StringVar()
-        self.counter = tk.StringVar(value="0 / 6.000 ký tự")
+        self.counter = tk.StringVar(value=f"0 / {MAX_JOB_CHARS:,} ký tự".replace(",", "."))
         self.count_voices = tk.StringVar()
         self.init_ui()
         self.update_latest()

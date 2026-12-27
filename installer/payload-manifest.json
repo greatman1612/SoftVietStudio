@@ -1,18 +1,18 @@
 [
   {
     "path": "HUONG-DAN.txt",
-    "bytes": 5322,
-    "sha256": "35c0a0615fea99c1b07aaaca5ecab899a9576db614d8339b3bb6e9f6eb090dbe"
+    "bytes": 5914,
+    "sha256": "18397388affa4012b54702057ea02271c7a6c63e544f8791cc1a5a096f2c7c6f"
   },
   {
     "path": "vieneu_studio.py",
-    "bytes": 3772,
-    "sha256": "a9a3a1d6b71f742611aa8c69641ae8e18916012f2fbceac93e22a6484a481100"
+    "bytes": 3884,
+    "sha256": "6e67ec239f74c9d1070b0700313068649b906aa5ddc86e2ea4bcff8f1825b4be"
   },
   {
     "path": "vieneu_studio_core.py",
-    "bytes": 20075,
-    "sha256": "7b4aa31ec221eccd72fc3193a81c153cf5f1560663c6bec9c2ad897a9e5d0d70"
+    "bytes": 31150,
+    "sha256": "e3aebe9589d39ca6ff2df8f9c6ffc9f6ff01f82b2e9eca125de18b7d9f17e4f0"
   },
   {
     "path": "vieneu_voice_library.py",
@@ -22,22 +22,22 @@
   {
     "path": "vieneu_studio_backend.py",
     "bytes": 23349,
-    "sha256": "f568e9c56f0417a3e124fb5442468b2aca9ea7f3268751153ea7ae08d67c23ea"
+    "sha256": "4d81c14fd611eb63fd23aef6300125e5dd547619789f1f1460f7cdf44c62d03e"
   },
   {
     "path": "kokoro_engine.py",
-    "bytes": 24229,
-    "sha256": "da4e12ae34d0cbd27e5d7ca0f90aff613db87e9567054e3eec8684811dcb5b5a"
+    "bytes": 25115,
+    "sha256": "f7f58188f781491593e6be308d9ef651941b09fa3c0989977b81259210d23470"
   },
   {
     "path": "vieneu_studio_ui_common.py",
     "bytes": 333,
-    "sha256": "140768b499866da472053de52d05ee932a2ef0655d2a9de5ea100d036e55c3fe"
+    "sha256": "c5a407ecabf81553d1958e47dde4a8399952c5f8d77b4821066cf1cdbf060a07"
   },
   {
     "path": "vieneu_studio_ui_layout.py",
-    "bytes": 19670,
-    "sha256": "47f578479d77cedf90d2afd8e3d61c5305617c15e8e1648b54acfb2e4cbdf81c"
+    "bytes": 20343,
+    "sha256": "fe7313a848182003ffb16e959c19d1b2a70c17e859965a59cd2dc253b831e19b"
   },
   {
     "path": "vieneu_studio_ui_catalog.py",
@@ -51,8 +51,8 @@
   },
   {
     "path": "vieneu_studio_ui_synthesis.py",
-    "bytes": 11861,
-    "sha256": "670ed1c57bf955e260793e8d66b7d3678b328ddfc40ba12bffcdbe49400b2bc1"
+    "bytes": 14423,
+    "sha256": "63d5fcc716a742797ca757df520eba061f8468e118749c89bbbca01e9c41db97"
   },
   {
     "path": "requirements-cpu.lock.txt",

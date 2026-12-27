@@ -9,7 +9,8 @@ from tkinter import messagebox
 import winsound
 
 from vieneu_studio_core import (CHILD_STYLE, QUALITY_OPTIONS, child_variants, fold,
-                                read_voices, render_audio, render_preview, validate_speed)
+                                read_voices, render_audio, render_preview, validate_speed,
+                                MAX_JOB_CHARS, RenderCancelled)
 from vieneu_studio_ui_common import CLONE, ENGLISH, LIBRARY, PRESET
 import kokoro_engine as kokoro
 
@@ -32,11 +33,13 @@ class StudioSynthesisMixin:
                              ("\nGợi ý: "+hint if hint else "")) if voice else "Chọn giọng để xem phong cách"))
         if voice and voice.style == CHILD_STYLE:
             self.voice_info.set("Giọng trẻ em mô phỏng · dành cho hoạt hình, truyện và nội dung giáo dục; không clone trẻ em thật.")
-        has_text = 1 <= len(self.editor.get("1.0","end-1c").strip()) <= 6000
+        content=self.editor.get("1.0","end-1c")
+        has_text=bool(content.strip()) and len(content)<=MAX_JOB_CHARS
         usable = (self.sample and self.consent.get()) if cloning else voice
         idle = not self.busy
         available=self.english_ready if self.mode.get()==ENGLISH else bool(self.engine)
         self.generate.configure(state="normal" if available and idle and usable and has_text else "disabled")
+        self.cancel_btn.configure(state="normal" if self.busy=="render" and not self.render_cancel.is_set() else "disabled")
         self.preview_btn.configure(state="normal" if available and idle and usable else "disabled")
         if self.mode.get()==ENGLISH and not self.english_ready and idle:
             self.status.set("Kokoro chưa sẵn sàng: chạy bộ cài nâng cấp tiếng Anh.")
@@ -98,11 +101,35 @@ class StudioSynthesisMixin:
         def run():
             try:
                 self.events.put((action,callback()))
+            except RenderCancelled:
+                self.events.put(("cancelled",None))
             except Exception as exc:
-                with (self.directory/"loi-vieneu.log").open("a",encoding="utf-8") as log:
-                    log.write(traceback.format_exc()+"\n")
+                try:
+                    with (self.directory/"loi-vieneu.log").open("a",encoding="utf-8") as log:
+                        if action in ("render","preview"):
+                            # Model exceptions may quote input text. Log only
+                            # diagnostic stack locations/type, never private text.
+                            log.write(action+" "+type(exc).__name__+"\n")
+                            log.write("".join(traceback.format_list(traceback.extract_tb(exc.__traceback__)))+"\n")
+                        else:log.write(traceback.format_exc()+"\n")
+                except OSError:pass
                 self.events.put(("error",(action,type(exc).__name__,str(exc))))
         threading.Thread(target=run,daemon=True).start()
+
+    def cancel_render(self):
+        if self.busy=="render" and not self.render_cancel.is_set():
+            self.render_cancel.set()
+            self.status.set("Đang hủy sau đoạn đang xử lý; chưa lưu WAV hoặc lịch sử.")
+            self.refresh_buttons()
+
+    def _begin_render(self):
+        self.render_cancel.clear()
+        self.render_progress.configure(maximum=1,value=0)
+        self.busy="render"
+        self.refresh_buttons()
+
+    def _render_progress(self,done,total):
+        self.events.put(("render_progress",(done,total)))
 
     def render(self):
         if self.mode.get()==ENGLISH:
@@ -114,9 +141,10 @@ class StudioSynthesisMixin:
             try: kokoro.save_preferences(self.directory,self.english_pref)
             except OSError: pass
             content=self.editor.get("1.0","end-1c")
-            self.busy="render"; self.refresh_buttons()
+            self._begin_render()
             self.status.set("Đang tạo WAV tiếng Anh cục bộ...")
-            self.worker("render",lambda:kokoro.render(self.directory,self.history,content,voice.key,voice.label,speed))
+            self.worker("render",lambda:kokoro.render(self.directory,self.history,content,voice.key,voice.label,speed,
+                                                   progress=self._render_progress,cancel=self.render_cancel.is_set))
             return "break"
         if not self.engine or self.busy or self.generate.instate(("disabled",)):
             return "break"
@@ -131,16 +159,23 @@ class StudioSynthesisMixin:
         except OSError: pass
         text=self.editor.get("1.0","end-1c")
         quality=self.quality.get()
-        self.busy="render"
+        self._begin_render()
         self.status.set("Đang tạo WAV cục bộ…")
-        self.refresh_buttons()
-        self.worker("render",lambda:render_audio(self.engine,self.torch,self.history,text=text,quality=quality,speed=speed,**opts))
+        self.worker("render",lambda:render_audio(self.engine,self.torch,self.history,text=text,quality=quality,speed=speed,
+                                                progress=self._render_progress,cancel=self.render_cancel.is_set,**opts))
         return "break"
 
     def poll(self):
         try:
             while True:
                 kind,payload = self.events.get_nowait()
+                if kind=="render_progress":
+                    if self.busy=="render":
+                        done,total=payload
+                        self.render_progress.configure(maximum=max(total,1),value=done)
+                        if not self.render_cancel.is_set():
+                            self.status.set(f"Đang tạo đoạn {min(done+1,total)}/{total} · Đã xong {done}/{total} ({round(100*done/max(total,1))}%).")
+                    continue  # progress does not release the render lock
                 self.busy = None
                 if kind=="load":
                     self.engine,self.torch,self.voices = payload
@@ -175,7 +210,11 @@ class StudioSynthesisMixin:
                         self.status.set("Đang nghe đoạn thử · Có thể đổi giọng hoặc chế độ phát âm để so sánh.")
                     except RuntimeError:
                         self.status.set("Đã tạo đoạn thử nhưng không phát được âm thanh.")
+                elif kind=="cancelled":
+                    self.render_progress.configure(maximum=1,value=0)
+                    self.status.set("Đã hủy tạo giọng đọc. Không lưu WAV hoặc lịch sử mới.")
                 elif kind=="render":
+                    self.render_progress.configure(maximum=1,value=1)
                     row,secs = payload
                     self.latest = row
                     self.update_latest()
@@ -185,8 +224,9 @@ class StudioSynthesisMixin:
                     self.status.set(f"Đã lưu WAV · {row['seconds']:.1f} giây · xử lý {secs:.1f} giây" + warning + prompt)
                 else:
                     action,error_type,detail = payload
+                    if action=="render":self.render_progress.configure(maximum=1,value=0)
                     self.status.set("Chưa nạp được mô hình." if action=="load" else "Chưa tạo được WAV.")
-                    msg = detail if error_type=="ValueError" else (
+                    msg = detail if error_type=="ValueError" or detail=="Không đủ dung lượng trống để tạo WAV." else (
                         "Kiểm tra cấu hình, model offline và dung lượng bộ nhớ. Chi tiết trong loi-vieneu.log." if action=="load"
                         else "Kiểm tra file mẫu hoặc dung lượng bộ nhớ rồi thử lại. Chi tiết trong loi-vieneu.log.")
                     messagebox.showerror("Soft Việt Studio",msg,parent=self.root)
@@ -197,7 +237,7 @@ class StudioSynthesisMixin:
 
     def close(self):
         if self.busy in ("render","preview"):
-            self.status.set("Đợi tạo âm thanh xong trước khi đóng cửa sổ.")
+            self.status.set("Đợi tạo âm thanh xong hoặc bấm Hủy tạo trước khi đóng cửa sổ.")
             return
         self.stop()
         self.root.after_cancel(self.poll_timer)

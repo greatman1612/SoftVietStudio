@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 import sqlite3
+import os
+import re
+import shutil
+import tempfile
 import hashlib
 import time
 import unicodedata
@@ -312,46 +316,289 @@ def reference_info(file):
     return seconds
 
 
+# A job may contain a long script, but the model sees bounded natural-text
+# batches. These limits protect native memory and the standard RIFF WAV format.
+MAX_JOB_CHARS = 100_000
+MAX_CHUNK_CHARS = 1_800
+MAX_CHUNK_SECONDS = 900
+MAX_WAV_DATA_BYTES = 0xFFFFFF00
+DISK_RESERVE_BYTES = 32 * 1024 * 1024
+
+
+class RenderCancelled(Exception):
+    """A user opted to stop after the current inference, before publication."""
+
+
+def validate_job_text(text):
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_JOB_CHARS:
+        raise ValueError("Nhập văn bản từ 1 đến 100.000 ký tự.")
+    return text
+
+
+def _safe_text_boundary(text, start, stop):
+    # Avoid separating combining marks, joiner sequences, or a short inline
+    # expression cue such as [thở dài] at an otherwise reasonable boundary.
+    cut = stop
+    if cut < len(text):
+        left = text.rfind("[", max(start, cut-80), cut)
+        right = text.rfind("]", max(start, cut-80), cut)
+        if left > right and left > start and text.find("]", cut, min(len(text), cut+80)) >= 0:
+            cut = left
+        while cut > start+1 and (
+            unicodedata.category(text[cut]) in ("Mn", "Mc", "Me") or
+            text[cut] == "‍" or text[cut-1] == "‍" or
+            0x1F3FB <= ord(text[cut]) <= 0x1F3FF
+        ):
+            cut -= 1
+    return cut if cut > start else stop
+
+
+def split_text(text, limit=MAX_CHUNK_CHARS):
+    """Lossless partition at paragraphs, sentences, clauses or word boundaries.
+
+    The concatenated chunks equal the original text exactly. A hard split is
+    reserved for an unusually long token or uninterrupted text; Unicode
+    characters themselves are never truncated or normalized.
+    """
+    if not isinstance(text, str):
+        raise ValueError("Văn bản không hợp lệ.")
+    if not isinstance(limit, int) or not 2 <= limit <= 6000:
+        raise ValueError("Giới hạn đoạn đọc không hợp lệ.")
+    if not text:
+        return []
+    out=[]; start=0
+    patterns=(r"(?:\r?\n[\t ]*){2,}",r"\r?\n",r"[.!?…]+(?:[\"'”’»)]*)\s+",
+              r"[,;:]+\s+",r"\s+")
+    while start < len(text):
+        stop = min(len(text), start+limit)
+        if stop < len(text):
+            window=text[start:stop]
+            floor=max(1, int(limit*.52))
+            for pattern in patterns:
+                choices=[m.end() for m in re.finditer(pattern,window) if m.end()>=floor]
+                if choices:
+                    stop=start+choices[-1]
+                    break
+            stop=_safe_text_boundary(text,start,stop)
+        out.append(text[start:stop]); start=stop
+    return out
+
+
+@dataclass(frozen=True)
+class SpeechChunk:
+    text: str
+    pause_before: float
+
+
+def speech_chunks(text):
+    """Discard only non-spoken whitespace; retain all punctuation and text."""
+    text=validate_job_text(text)
+    chunks=[]; gap=""; previous=""
+    for raw in split_text(text.strip()):
+        content=raw.strip()
+        if not content:
+            gap+=raw
+            continue
+        lead=raw[:len(raw)-len(raw.lstrip())]
+        trail=raw[len(raw.rstrip()):]
+        between=gap+lead
+        pause=0.0
+        if chunks:
+            if between.count("\n")>=2: pause=.28
+            elif "\n" in between or "\r" in between: pause=.18
+            elif previous.endswith((".", "!", "?", "…", "”", "’")): pause=.13
+            elif previous.endswith((",", ";", ":")): pause=.09
+            elif between: pause=.06
+            # Unbroken tokens split only by the hard limit receive no artificial
+            # pause; the model may itself have a short natural edge silence.
+        chunks.append(SpeechChunk(content,pause))
+        previous=content; gap=trail
+    return chunks
+
+
+def _check_cancel(cancel):
+    if cancel is not None and cancel():
+        raise RenderCancelled("Đã hủy tạo giọng đọc.")
+
+
+def _check_disk(folder, needed=0):
+    # A modest floor also protects the per-chunk temp file, RIFF header, SQLite
+    # journal and operating-system writes from exhausting the disk mid-job.
+    if shutil.disk_usage(folder).free < DISK_RESERVE_BYTES + max(0,int(needed)):
+        raise OSError("Không đủ dung lượng trống để tạo WAV.")
+
+
+def _wav_meta(path, rate):
+    with wave.open(str(path),"rb") as w:
+        frames=w.getnframes()
+        if (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getcomptype())!=(1,2,rate,"NONE") or not frames:
+            raise RuntimeError(f"File xuất không phải WAV PCM 16-bit mono {rate//1000} kHz hợp lệ.")
+        if frames > rate*MAX_CHUNK_SECONDS:
+            raise RuntimeError("Một đoạn âm thanh dài bất thường; không thể ghép an toàn.")
+        return frames
+
+
+def _silence_frames(raw, from_end=False):
+    import numpy as np
+    a=np.frombuffer(raw,dtype="<i2").astype(np.int32)
+    if from_end: a=a[::-1]
+    active=np.flatnonzero(np.abs(a)>32)
+    return int(active[0]) if len(active) else len(a)
+
+
+def _inspect_pcm(path,rate):
+    """Validate real data length and audibility, reading only small PCM blocks."""
+    import numpy as np
+    frames=_wav_meta(path,rate)
+    edge=min(frames,int(rate*.45))
+    audible=False
+    with wave.open(str(path),"rb") as w:
+        leading=_silence_frames(w.readframes(edge))
+        w.setpos(frames-edge)
+        trailing=_silence_frames(w.readframes(edge),True)
+        w.rewind()
+        remaining=frames
+        while remaining:
+            take=min(remaining,65536)
+            raw=w.readframes(take)
+            if len(raw)!=take*2:
+                raise RuntimeError("File WAV bị thiếu dữ liệu (không hoàn chỉnh).")
+            if not audible:
+                audible=bool(np.max(np.abs(np.frombuffer(raw,dtype="<i2").astype(np.int32)))>=32)
+            remaining-=take
+    if not audible:
+        raise RuntimeError("Đoạn âm thanh không có tiếng đọc hợp lệ.")
+    return frames,leading,trailing
+
+
+def _copy_pcm(src,writer,frames):
+    with wave.open(str(src),"rb") as reader:
+        remaining=frames
+        while remaining:
+            take=min(remaining,65536); raw=reader.readframes(take)
+            if len(raw)!=take*2:
+                raise RuntimeError("Đoạn âm thanh bị thiếu dữ liệu khi ghép.")
+            writer.writeframesraw(raw);remaining-=take
+
+
+def _publish_wav(stage, destination):
+    """Atomically publish a finished file without replacing an existing WAV."""
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError("Tên file WAV đã tồn tại.")
+    # Close/flush the WAV header and PCM before making the name public.
+    # The private staging file is ours; a disk-flush failure aborts publication.
+    with stage.open("r+b") as finished:
+        finished.flush()
+        os.fsync(finished.fileno())
+    # Same-volume hardlink is atomic and non-clobber on Windows and POSIX.
+    # Windows rename also refuses existing destinations and supports exFAT.
+    try:
+        os.link(stage,destination)
+    except FileExistsError:
+        raise
+    except OSError:
+        if os.name!="nt": raise
+        os.rename(stage,destination)
+
+
+def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=None,cancel=None):
+    """Create one WAV from bounded inference chunks, with no partial public file.
+
+    write_chunk(text, path) must synchronously produce a mono PCM16 file at
+    the specified native sample rate. The job owns one private temp directory.
+    progress(completed,total) is optional and always invoked from the worker.
+    cancel() is cooperative: checked before/after inference and publication.
+    """
+    folder=Path(folder);destination=Path(destination)
+    if destination.parent.resolve()!=folder.resolve() or destination.suffix.lower()!=".wav":
+        raise ValueError("Tên file WAV không hợp lệ.")
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError("Tên file WAV đã tồn tại.")
+    speed=validate_speed(speed); chunks=speech_chunks(text);total=len(chunks)
+    _check_cancel(cancel)
+    # Conservative duration estimate; the real size is checked again before
+    # each synthesis/append. Standard RIFF cannot exceed 4 GiB of PCM.
+    estimate=int(sum(len(x.text) for x in chunks)*.16*rate*2/speed)
+    if estimate>MAX_WAV_DATA_BYTES:
+        raise ValueError("Văn bản dài quá giới hạn WAV; hãy chia thành hai lần tạo.")
+    _check_disk(folder,estimate)
+    if progress: progress(0,total)
+    with tempfile.TemporaryDirectory(prefix=".render-",dir=folder) as tmp:
+        work=Path(tmp);part=work/"segment.wav";whole=work/"finished.wav"
+        if total==1:
+            _check_cancel(cancel);write_chunk(chunks[0].text,part);_check_cancel(cancel)
+            frames,_,_=_inspect_pcm(part,rate)
+            if progress: progress(1,1)
+            _check_cancel(cancel);_publish_wav(part,destination)
+            return frames/rate
+        written=0;previous_tail=0
+        with wave.open(str(whole),"wb") as writer:
+            writer.setnchannels(1);writer.setsampwidth(2);writer.setframerate(rate)
+            for i,chunk in enumerate(chunks):
+                _check_cancel(cancel)
+                _check_disk(folder,int(len(chunk.text)*.16*rate*2/speed))
+                write_chunk(chunk.text,part)
+                _check_cancel(cancel)
+                frames,leading,trailing=_inspect_pcm(part,rate)
+                # Do not remove or cut spoken samples; only add enough silence
+                # for natural paragraph/sentence boundaries, accounting for
+                # native pauses already present on both sides.
+                pause=max(0,round(chunk.pause_before*rate/speed)-previous_tail-leading) if i else 0
+                if (written+pause+frames)*2>MAX_WAV_DATA_BYTES:
+                    raise RuntimeError("WAV vượt giới hạn 4 GiB; hãy chia thành hai lần tạo.")
+                _check_disk(folder,(pause+frames)*2)
+                if pause:writer.writeframesraw(b"\0"*(pause*2))
+                _copy_pcm(part,writer,frames)
+                written+=pause+frames;previous_tail=trailing
+                part.unlink()
+                if progress:progress(i+1,total)
+                _check_cancel(cancel)
+        with wave.open(str(whole),"rb") as check:
+            if check.getnframes()!=written or check.getframerate()!=rate:
+                raise RuntimeError("Không thể kiểm tra WAV đã ghép.")
+        _check_cancel(cancel);_publish_wav(whole,destination)
+        return written/rate
+
+
 def render_audio(engine, torch, history, *, text, key=None, label, sample=None, denoise=True,
-                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0):
+                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0, progress=None, cancel=None):
     import numpy as np
     speed = validate_speed(speed)
-    text = text.strip()
-    if not 1 <= len(text) <= 6000:
-        raise ValueError("Nhập văn bản từ 1 đến 6.000 ký tự.")
+    validate_job_text(text)
     if library_key and not sample:
         raise ValueError("Giọng thư viện phải có mẫu đã lưu.")
     if bool(sample) == bool(key):
         raise ValueError("Hãy chọn đúng một giọng có sẵn hoặc một file mẫu.")
+    _check_cancel(cancel)
     if sample:
         sample = Path(sample).resolve()
         reference_info(sample)
-    if torch is not None:
-        torch.cuda.synchronize()
     started = time.perf_counter()
     base, tag = child_base(key)
     opts = dict(ref_audio=str(sample), denoise=denoise) if sample else dict(voice=base)
-    # Keep the SDK's watermark behavior; no cloud backend is used.
-    audio = engine.infer(text, **opts, **quality_options(quality))
-    audio = child_audio(audio, 48000, tag)
-    audio = stretch_speech(audio, 48000, speed)
-    if torch is not None:
-        torch.cuda.synchronize()
-    if not len(audio) or not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < .001:
-        raise RuntimeError("Âm thanh xuất ra không hợp lệ.")
+    params=quality_options(quality)
+    def write_chunk(content,path):
+        # Every inference keeps identical voice/sample, sampling options,
+        # speed and SDK watermarking. Only the text is partitioned.
+        if torch is not None: torch.cuda.synchronize()
+        audio=engine.infer(content,**opts,**params)
+        audio=np.asarray(audio)
+        if (audio.ndim!=1 or not len(audio) or len(audio)>48000*MAX_CHUNK_SECONDS
+                or not np.isfinite(audio).all() or float(np.max(np.abs(audio)))<.001):
+            raise RuntimeError("Âm thanh xuất ra không hợp lệ.")
+        audio=child_audio(audio,48000,tag)
+        audio=stretch_speech(audio,48000,speed)
+        if torch is not None:torch.cuda.synchronize()
+        if (audio.ndim!=1 or not len(audio) or len(audio)>48000*MAX_CHUNK_SECONDS
+                or not np.isfinite(audio).all() or float(np.max(np.abs(audio)))<.001):
+            raise RuntimeError("Âm thanh xuất ra không hợp lệ.")
+        engine.save(audio,str(path))
     created = datetime.now()
     name = f"VieNeu-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
     path = history.path(name)
-    staging = history.wav / (".render-" + name)
-    try:
-        engine.save(audio, str(staging))
-        with wave.open(str(staging), "rb") as w:
-            if w.getframerate() != 48000 or not w.getnframes():
-                raise RuntimeError("File xuất không phải WAV 48 kHz hợp lệ.")
-            seconds = w.getnframes() / w.getframerate()
-        staging.replace(path)
-    finally:
-        staging.unlink(missing_ok=True)
+    if path is None: raise ValueError("Tên file WAV không hợp lệ.")
+    seconds=render_job_wav(history.wav,path,text=text,rate=48000,speed=speed,
+                           write_chunk=write_chunk,progress=progress,cancel=cancel)
     row = dict(filename=name, created=created.isoformat(timespec="seconds"), mode="library" if library_key else "clone" if sample else "preset",
                voice_key=library_key or key, voice_label=label, seconds=seconds,
                reference_path=str(sample) if sample else None, denoise=int(denoise), quality=quality, speed=speed)

@@ -390,7 +390,7 @@ def synthesize(data, path, text, key, speed=1.0):
         raise ValueError("Kokoro chưa được cài đặt; dùng bộ cài hoặc --prepare-english.")
     key = key.removeprefix("kokoro:")
     if key not in VOICE_IDS and key not in CHILD_IDS or not 0.65 <= float(speed) <= 1.5 or not 1 <= len(text.strip()) <= 6000:
-        raise ValueError("Chọn giọng Anh hợp lệ, tốc độ 0.65–1.50 và văn bản 1–6.000 ký tự.")
+        raise ValueError("Đoạn gửi tới bộ máy Kokoro phải có giọng hợp lệ, tốc độ 0.65–1.50 và dài 1–6.000 ký tự.")
     path = Path(path).resolve()
     # Never expose a truncated result or overwrite an existing file on error.
     with _worker_lock:
@@ -485,16 +485,27 @@ def preview(data, key, speed):
     return path
 
 
-def render(data, history, text, key, label, speed):
+def render(data, history, text, key, label, speed, *, progress=None, cancel=None):
+    from vieneu_studio_core import render_job_wav, validate_job_text, validate_speed
+    speed=validate_speed(speed)
+    validate_job_text(text)
+    short_key=key.removeprefix("kokoro:")
+    if short_key not in VOICE_IDS and short_key not in CHILD_IDS:
+        raise ValueError("Chọn giọng tiếng Anh hợp lệ.")
+    if not ready(data):
+        raise ValueError("Kokoro chưa được cài đặt; dùng bộ cài hoặc --prepare-english.")
     started=time.perf_counter()
     created=datetime.now()
     name=f"Kokoro-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
-    path=history.path(name); stage=history.wav/(".render-"+name)
-    try:
-        seconds=synthesize(data,stage,text,key,speed)
-        stage.replace(path)
-    finally:
-        stage.unlink(missing_ok=True)
+    path=history.path(name)
+    if path is None: raise ValueError("Tên file WAV không hợp lệ.")
+    # Keep the persistent protocol bounded at its existing limit. Each chunk
+    # is written via the same isolated CPU worker and joined as native PCM.
+    # No individual segment is exposed in history or the public WAV folder.
+    def write_chunk(content,segment):
+        synthesize(data,segment,content,key,speed)
+    seconds=render_job_wav(history.wav,path,text=text,rate=24000,speed=speed,
+                           write_chunk=write_chunk,progress=progress,cancel=cancel)
     row=dict(filename=name,created=created.isoformat(timespec="seconds"),mode="english",voice_key=key,
              voice_label=label, seconds=seconds,reference_path=None,denoise=0,speed=float(speed),quality=f"Kokoro · {speed:.2f}x")
     try: history.add(row)

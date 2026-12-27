@@ -1,18 +1,24 @@
-SOFT VIỆT STUDIO 2.5.1 – macOS
+SOFT VIỆT STUDIO 2.5.2 – macOS
 Soft Việt Digital | softviet.vn | Zalo 0972.555.414
 
 Yêu cầu: macOS 14+ (Sonoma trở lên), Apple Silicon hoặc Intel theo danh sách
 tương thích được công bố, khuyến nghị 16 GB RAM, ít nhất 8 GiB trống.
 VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
 
-1. Tải tệp DMG từ GitHub Releases, so SHA-256 với bảng công bố.
+1. Tải DMG phiên bản macOS ở mục Assets tại:
+   https://github.com/greatman1612/SoftVietStudio/releases/latest
+   So SHA-256 với SHA256SUMS-macOS.txt cùng phiên bản. Nếu 2.5.2 chưa có
+   DMG, chọn bản macOS gần nhất đã công bố trong lịch sử Releases.
 2. Mở DMG, kéo Soft Viet Studio.app vào Applications (hoặc thư mục ứng dụng
    của người dùng). Không chạy trực tiếp từ ổ DMG.
 3. Mở ứng dụng; lần đầu chọn Cài đặt, có thể chọn tiếng Anh hoặc chỉ tiếng Việt.
    Terminal hiển thị tiến độ tải Python, wheel và model. Không cần Homebrew,
    không cần cài Python toàn hệ thống, không yêu cầu sudo. Lần đầu cần Internet.
 4. Sau khi cài/kiểm thử xong, ứng dụng mở ra. Chọn giọng, tốc độ, nhập văn bản,
-   nghe thử và xuất WAV. Các lần tiếp theo có thể dùng offline.
+   nghe thử và xuất WAV. Có thể nhập tối đa 100.000 ký tự cho một lượt;
+   Studio tự chia nội dung, nối thành một bản WAV và hiển thị tiến độ theo
+   từng đoạn. Có thể hủy; không xuất kết quả dở dang. Các lần tiếp theo
+   có thể dùng offline sau khi cài đặt hoàn tất.
 5. Dữ liệu lưu tại ~/Library/Application Support/Soft Viet Studio/data.
    Nâng cấp giữ bản đang dùng cho tới khi bản mới qua kiểm thử. Sao lưu data
    trước khi thay máy hoặc gỡ. Nếu muốn thêm tiếng Anh sau, chạy lại
@@ -25,7 +31,9 @@ VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
    "/Applications/Soft Viet Studio.app/Contents/Resources/maintenance.command" --delete TÊN_PHIÊN_BẢN
    Gõ đúng cụm từ xác nhận theo hướng dẫn. Bản đang dùng, bản dự phòng trước,
    bản được Kokoro tham chiếu, bản có tiến trình hoặc chưa xác minh đều giữ lại.
-   Bản 2.5.0 cũ chưa có dấu nhận dạng bộ cài cũng được giữ. Không xóa thư mục data.
+   Bản 2.5.0 cũ chưa có dấu nhận dạng bộ cài cũng được giữ. Các bản 2.5.1 và
+   2.5.2 được nhận dạng nếu có dấu xác minh hợp lệ; bản dự phòng 2.5.1 không
+   bị dọn khi nâng cấp lên 2.5.2. Không xóa thư mục data.
 7. Bản Mac dùng chữ ký ad-hoc, CHƯA ký Developer ID và chưa notarized.
    macOS có thể cảnh báo/không cho chạy; xác minh checksum và nguồn phân phối,
    không vô hiệu hóa Gatekeeper hoặc cơ chế bảo mật toàn hệ thống.
