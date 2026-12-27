@@ -1,5 +1,17 @@
 # Nhật ký phiên bản
 
+## 2.5.3 — 27/12/2026
+
+- Thanh tiến trình toàn ứng dụng, đo từ các đoạn đã xử lý; hiển thị số đoạn, thời gian đã chạy và thời gian còn lại ước tính.
+- Tách các trạng thái chuẩn bị, tạo âm thanh, lưu WAV, ghi lịch sử; 100% chỉ khi hoàn tất. Hủy/lỗi không giả báo thành công.
+- Tùy chọn thư mục xuất và WAV, WAV+TXT, WAV+TXT+JSON; giữ lịch sử cũ, thư viện và dữ liệu cục bộ.
+- Giữ cơ chế shortcut Unicode và nâng cấp theo thư mục phiên bản riêng, không ghi đè bản đang dùng.
+- Kiểm thử hồi quy Windows và macOS, bổ sung kiểm thử trạng thái tiến trình và xuất dữ liệu.
+
+## 2.5.2 — 27/12/2026
+
+- Tạo văn bản tối đa 100.000 ký tự theo đoạn, ghép một WAV duy nhất; hủy giữa các đoạn.
+
 ## 2.5.1 – 27/12/2026
 
 - Phục hồi tệp model thiếu/hỏng chỉ trong bước chuẩn bị trực tuyến: kiểm tra revision và SHA-256, cách ly lỗi; chế độ offline vẫn không truy cập mạng.

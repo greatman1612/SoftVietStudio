@@ -469,9 +469,9 @@ def worker(data, path, request, tts=None):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm.tobytes())
 
 
-def preview(data, key, speed):
+def preview(data, key, speed, *, cache_dir=None):
     token=hashlib.sha256(f"kokoro-v1-preview:{key}:{speed}".encode()).hexdigest()[:24]
-    folder=Path(data)/"voice-previews"; folder.mkdir(exist_ok=True)
+    folder=Path(cache_dir) if cache_dir else Path(data)/"voice-previews"; folder.mkdir(parents=True, exist_ok=True)
     path=folder/(token+".wav")
     if path.is_file():
         try: wav_info(path); return path
@@ -485,7 +485,7 @@ def preview(data, key, speed):
     return path
 
 
-def render(data, history, text, key, label, speed, *, progress=None, cancel=None):
+def render(data, history, text, key, label, speed, *, progress=None, stage=None, cancel=None):
     from vieneu_studio_core import render_job_wav, validate_job_text, validate_speed
     speed=validate_speed(speed)
     validate_job_text(text)
@@ -497,7 +497,7 @@ def render(data, history, text, key, label, speed, *, progress=None, cancel=None
     started=time.perf_counter()
     created=datetime.now()
     name=f"Kokoro-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
-    path=history.path(name)
+    path=history.render_path(name)
     if path is None: raise ValueError("Tên file WAV không hợp lệ.")
     # Keep the persistent protocol bounded at its existing limit. Each chunk
     # is written via the same isolated CPU worker and joined as native PCM.
@@ -505,11 +505,13 @@ def render(data, history, text, key, label, speed, *, progress=None, cancel=None
     def write_chunk(content,segment):
         synthesize(data,segment,content,key,speed)
     seconds=render_job_wav(history.wav,path,text=text,rate=24000,speed=speed,
-                           write_chunk=write_chunk,progress=progress,cancel=cancel)
+                           write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
+    if stage:stage("history")
     row=dict(filename=name,created=created.isoformat(timespec="seconds"),mode="english",voice_key=key,
              voice_label=label, seconds=seconds,reference_path=None,denoise=0,speed=float(speed),quality=f"Kokoro · {speed:.2f}x")
     try: history.add(row)
     except Exception: row["history_warning"]=True
+    history.write_export_sidecars(path, text, row)
     return row,time.perf_counter()-started
 
 

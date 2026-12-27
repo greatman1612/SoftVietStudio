@@ -9,8 +9,8 @@ root="$(cd "$root" && pwd -P)"
 IFS= read -r current < "$root/current"
 [[ "$current" == "$root/versions/$(basename "$current")" && -d "$current" && ! -L "$current" && -f "$current/version" && ! -L "$current/version" && -x "$current/venv/bin/python" ]] || { echo "Không có phiên bản đang dùng đã xác minh."; exit 2; }
 case "$(cat "$current/version")" in
- 2.5.1-macos|2.5.2-macos) ;;
- *) echo "Cập nhật lên 2.5.1 hoặc 2.5.2 trước khi dọn; không xóa bản cũ không có dấu nhận dạng."; exit 2;;
+ 2.5.1-macos|2.5.2-macos|2.5.3-macos) ;;
+ *) echo "Cập nhật lên 2.5.1 trở lên trước khi dọn; không xóa bản cũ không có dấu nhận dạng."; exit 2;;
 esac
 # No parameters: list only. To delete, run this command with --delete NAME;
 # maintenance.py requires the exact manual confirmation in the Terminal.

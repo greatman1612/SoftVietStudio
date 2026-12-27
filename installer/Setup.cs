@@ -18,13 +18,13 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using System.Web.Script.Serialization;
-[assembly: AssemblyTitle("Soft Việt Studio 2.5.2 Setup")]
+[assembly: AssemblyTitle("Soft Việt Studio 2.5.3 Setup")]
 [assembly: AssemblyDescription("Soft Viet Digital - Vietnamese and English offline TTS installer")]
 [assembly: AssemblyCompany("Soft Việt Digital")]
-[assembly: AssemblyProduct("Soft Việt Studio 2.5.2 Multilingual - Soft Việt Digital")]
+[assembly: AssemblyProduct("Soft Việt Studio 2.5.3 Multilingual - Soft Việt Digital")]
 [assembly: AssemblyCopyright("Giao diện Soft Việt Digital; VieNeu-TTS: Phạm Nguyễn Ngọc Bảo; Kokoro-82M: hexgrad; sherpa-onnx (Apache-2.0)")]
-[assembly: AssemblyFileVersion("2.5.2.0")]
-[assembly: AssemblyVersion("2.5.2.0")]
+[assembly: AssemblyFileVersion("2.5.3.0")]
+[assembly: AssemblyVersion("2.5.3.0")]
 namespace SoftVietSetup{
 static class Program{
  internal const string Marker="SoftVietDigital.VieNeuStudio";
@@ -95,11 +95,11 @@ sealed class Installer:Form{
  readonly Button install=new Button(),browse=new Button(),close=new Button(),manageDisk=new Button();readonly CheckBox desktop=new CheckBox(),launch=new CheckBox(),english=new CheckBox();
  Hardware hw;bool busy,done;volatile bool cancel;string root,logFile,temp,app,data,device,activePython,activeKokoro; EnglishInstallResult englishResult;readonly object sync=new object();
  internal Installer(){
-  Text="Soft Việt Studio 2.5.2 • Cài đặt – Soft Việt Digital";StartPosition=FormStartPosition.CenterScreen;Size=new Size(825,790);MinimumSize=new Size(760,725);Font=new Font("Segoe UI",10);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
+  Text="Soft Việt Studio 2.5.3 • Cài đặt – Soft Việt Digital";StartPosition=FormStartPosition.CenterScreen;Size=new Size(825,790);MinimumSize=new Size(760,725);Font=new Font("Segoe UI",10);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
   try{using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"))Icon=new Icon(s);}catch{}
   var layout=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=4,ColumnCount=1};layout.RowStyles.Add(new RowStyle(SizeType.Absolute,116));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,352));layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,62));Controls.Add(layout);
   var head=new Panel{Dock=DockStyle.Fill,BackColor=Blue,Margin=new Padding(0)};var logo=new PictureBox{Size=new Size(70,70),Location=new Point(23,17),BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.Zoom};try{using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png"))using(var im=Image.FromStream(s))logo.Image=new Bitmap(im);}catch{}head.Controls.Add(logo);
-  head.Controls.Add(new Label{Text="Soft Việt Studio 2.5.2",Font=new Font("Segoe UI",24,FontStyle.Bold),ForeColor=Color.White,Location=new Point(112,9),AutoSize=true});head.Controls.Add(new Label{Text="Soft Việt Digital · Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.",Font=new Font("Segoe UI",9,FontStyle.Bold),ForeColor=Color.FromArgb(188,236,236),Location=new Point(116,52),AutoSize=true});
+  head.Controls.Add(new Label{Text="Soft Việt Studio 2.5.3",Font=new Font("Segoe UI",24,FontStyle.Bold),ForeColor=Color.White,Location=new Point(112,9),AutoSize=true});head.Controls.Add(new Label{Text="Soft Việt Digital · Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.",Font=new Font("Segoe UI",9,FontStyle.Bold),ForeColor=Color.FromArgb(188,236,236),Location=new Point(116,52),AutoSize=true});
   var website=new LinkLabel{Text="Website: softviet.vn",ForeColor=Color.White,LinkColor=Color.White,ActiveLinkColor=Color.FromArgb(188,236,236),Location=new Point(116,79),AutoSize=true,Font=new Font("Segoe UI",10,FontStyle.Bold)};
   website.LinkClicked+=delegate{try{Process.Start(new ProcessStartInfo("https://softviet.vn"){UseShellExecute=true});}catch{}};head.Controls.Add(website);
   var zalo=new LinkLabel{Text="Zalo: 0972.555.414",ForeColor=Color.White,LinkColor=Color.White,ActiveLinkColor=Color.FromArgb(188,236,236),Location=new Point(325,79),AutoSize=true,Font=new Font("Segoe UI",10,FontStyle.Bold)};
@@ -207,7 +207,7 @@ sealed class Installer:Form{
      var links=ShortcutPlanner.Plan(shortcutFolders[0],root,true);
      links.AddRange(ShortcutPlanner.Plan(shortcutFolders[1],root,desk));
      foreach(string link in links)tx.AddGenerated(link,stage=>ShortcutPlanner.Create(stage,activePython,LaunchArgs(dev,activeKokoro),icon,layout.App));
-     var state=new Dictionary<string,object>{{"version","2.5.2"},{"release_id",layout.Id},{"release_dir",layout.Release},{"app",app},{"python",activePython},{"device",dev},{"data_dir",data},{"kokoro_data_dir",activeKokoro},{"english_requested",en},{"english",englishResult.Verified},{"english_status",englishResult.Status},{"english_message",englishResult.Message},{"verified",true},{"activated_utc",DateTime.UtcNow.ToString("o")}};
+     var state=new Dictionary<string,object>{{"version","2.5.3"},{"release_id",layout.Id},{"release_dir",layout.Release},{"app",app},{"python",activePython},{"device",dev},{"data_dir",data},{"kokoro_data_dir",activeKokoro},{"english_requested",en},{"english",englishResult.Verified},{"english_status",englishResult.Status},{"english_message",englishResult.Message},{"verified",true},{"activated_utc",DateTime.UtcNow.ToString("o")}};
      tx.AddText(Path.Combine(root,"installed.json"),new JavaScriptSerializer().Serialize(state));
      tx.AddText(Path.Combine(root,"GO-CAI-DAT.txt"),"Đóng Studio và sao lưu toàn bộ thư mục data trước khi gỡ. Các phiên bản chương trình ở versions, không xóa venv/runtime còn bản cài đang dùng. Xóa shortcut Soft Việt Studio trong Start Menu/Desktop nếu muốn; chỉ xóa thư mục cài sau khi đã kiểm tra bản sao lưu. Không tự xóa dữ liệu người dùng.\nBộ cài giữ các phiên bản cũ và nhật ký giao dịch để hỗ trợ khôi phục.");
      tx.Commit(CheckCancel,null);committed=true;

@@ -1,7 +1,7 @@
-# Cài đặt và nâng cấp Soft Việt Studio 2.5.2
+# Cài đặt và nâng cấp Soft Việt Studio 2.5.3
 
 **Tải bản ổn định:** [GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest) → Assets.
-Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.5.2 chưa được phát hành, hãy dùng
+Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.5.3 chưa được phát hành, hãy dùng
 bản ổn định mới nhất đã công bố. Không dùng tệp từ nhánh phát triển hoặc CI.
 
 **macOS:** chọn DMG và tệp SHA-256 tương ứng trong Assets, xem [hướng dẫn
@@ -10,10 +10,10 @@ Các bước EXE bên dưới dành cho Windows.
 
 1. Tải ZIP Windows cùng tệp SHA-256 của phiên bản đã chọn. Giải nén, rồi đối
    chiếu chuỗi SHA-256 công bố với kết quả PowerShell của tệp EXE và, nếu có,
-   tệp ZIP. Ví dụ cho 2.5.2:
+   tệp ZIP. Ví dụ cho 2.5.3:
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.2.exe
+   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.3.exe
    ```
 
    Thay tên tệp theo phiên bản thực tế. Bộ cài chưa có chữ ký số thương mại;
@@ -63,3 +63,9 @@ Các bước EXE bên dưới dành cho Windows.
   và liên hệ hỗ trợ kèm log setup; không gửi WAV, mẫu giọng hoặc dữ liệu riêng.
 
 Soft Việt Digital • softviet.vn • Zalo 0972.555.414
+
+## Theo dõi tiến trình và lưu trữ audio
+
+Nhập văn bản, chọn giọng rồi bấm **Tạo WAV**. Theo dõi thanh tiến trình bên dưới ứng dụng (kể cả khi chuyển tab): tỷ lệ phần trăm, số đoạn đã xong, thời gian đã chạy và thời gian còn lại ước tính sau ít nhất hai đoạn. Không tự tăng phần trăm theo thời gian; chỉ hiển thị 100% khi hoàn tất. Hủy sau đoạn đang xử lý nếu cần; không có WAV chưa hoàn thành.
+
+Trong tab **Lưu trữ & xuất**, chọn thư mục đầu ra và một trong các chế độ: chỉ WAV, WAV + nội dung TXT hoặc WAV + TXT + JSON. Cấu hình mới áp dụng cho các tác vụ tiếp theo; lịch sử và thư viện giọng trước đó được giữ nguyên.

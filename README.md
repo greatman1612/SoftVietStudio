@@ -1,4 +1,4 @@
-# Soft Việt Studio 2.5.2
+# Soft Việt Studio 2.5.3
 
 **Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
@@ -15,7 +15,7 @@ tài khoản hay API key.
 
 Tải tệp kiểm tra SHA-256 tương ứng với gói và phiên bản bạn chọn. Trang Releases
 là nơi phát hành chính thức; mã nguồn trên nhánh đang phát triển và tệp CI không
-phải bộ cài phát hành. Nếu phiên bản 2.5.2 chưa xuất hiện tại Releases, hãy dùng
+phải bộ cài phát hành. Nếu phiên bản 2.5.3 chưa xuất hiện tại Releases, hãy dùng
 bản ổn định đã công bố. Không tải bộ cài từ liên kết lạ, không vô hiệu hóa
 SmartScreen, antivirus hoặc các tính năng bảo mật của hệ điều hành. Bản Windows
 chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ thuộc đã xác nhận.
@@ -40,6 +40,8 @@ chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ 
   viện và giọng trẻ em mô phỏng; tự chia đoạn và ghép thành một WAV, một mục
   lịch sử. Hiển thị tiến độ, có thể hủy sau đoạn đang xử lý; không lưu bản
   WAV chưa hoàn chỉnh. Nội dung dài cần nhiều thời gian và dung lượng trống.
+- Thanh tiến trình toàn ứng dụng: số đoạn đã hoàn thành, tỷ lệ phần trăm, thời gian đã chạy, thời gian còn lại ước tính khi đủ dữ liệu; phân biệt lưu WAV và ghi lịch sử. Chỉ báo 100% khi hoàn tất.
+- Tab **Lưu trữ & xuất** cho phép chọn thư mục đầu ra, chỉ WAV hoặc WAV cùng nội dung (.txt) và thông tin (.json); lịch sử cũ vẫn được giữ.
 - Điều chỉnh tốc độ 0,65x–1,50x, áp dụng nghe thử và xuất WAV cho giọng Việt,
   Anh, clone và giọng thư viện; ghi nhớ tốc độ gần nhất.
 - Lọc theo tên, giới tính, vùng miền/phong cách; lịch sử, thư viện mẫu giọng

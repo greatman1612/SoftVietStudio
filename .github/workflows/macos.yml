@@ -63,9 +63,9 @@ jobs:
           bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/install.command" --headless
           candidate="$(cat "$SOFTVIET_HOME/current")"
           test -x "$candidate/venv/bin/python"
-          test "$(cat "$candidate/version")" = 2.5.2-macos
+          test "$(cat "$candidate/version")" = 2.5.3-macos
           test -f "$candidate/.softviet-owned.json"
-          "$candidate/venv/bin/python" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["verified"] is True and d["release"] == "2.5.2"' "$candidate/.softviet-owned.json"
+          "$candidate/venv/bin/python" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["verified"] is True and d["release"] == "2.5.3"' "$candidate/.softviet-owned.json"
           bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/maintenance.command"
           test "$(cat "$SOFTVIET_HOME/current")" = "$candidate"
           test -f "$candidate/.softviet-owned.json"
@@ -74,6 +74,7 @@ jobs:
           "$candidate/venv/bin/python" macos/test_gui.py
           "$candidate/venv/bin/python" macos/test_gui.py test_long_text.py
           "$candidate/venv/bin/python" macos/test_gui.py test_long_text_gui.py
+          "$candidate/venv/bin/python" macos/test_gui.py test_storage.py
       - name: Upload QA logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -87,7 +88,7 @@ jobs:
         with:
           name: softviet-macos-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.5.2-macOS.dmg
+            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.5.3-macOS.dmg
             ${{ runner.temp }}/softviet-dist/SHA256SUMS-macOS.txt
           if-no-files-found: error
           retention-days: 14

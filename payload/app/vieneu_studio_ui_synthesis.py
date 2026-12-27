@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import queue
 import threading
+import time
 import traceback
 from tkinter import messagebox
 import winsound
@@ -39,7 +40,7 @@ class StudioSynthesisMixin:
         idle = not self.busy
         available=self.english_ready if self.mode.get()==ENGLISH else bool(self.engine)
         self.generate.configure(state="normal" if available and idle and usable and has_text else "disabled")
-        self.cancel_btn.configure(state="normal" if self.busy=="render" and not self.render_cancel.is_set() else "disabled")
+        self.cancel_btn.configure(state="normal" if self.busy=="render" and self.render_phase not in ("publish", "history") and not self.render_cancel.is_set() else "disabled")
         self.preview_btn.configure(state="normal" if available and idle and usable else "disabled")
         if self.mode.get()==ENGLISH and not self.english_ready and idle:
             self.status.set("Kokoro chưa sẵn sàng: chạy bộ cài nâng cấp tiếng Anh.")
@@ -74,7 +75,7 @@ class StudioSynthesisMixin:
                 messagebox.showwarning("Kokoro",str(exc),parent=self.root); return
             self.stop(); self.busy="preview"; self.refresh_buttons()
             self.status.set("Đang tạo đoạn nghe thử tiếng Anh...")
-            self.worker("preview",lambda:kokoro.preview(self.directory,voice.key,speed))
+            self.worker("preview",lambda:kokoro.preview(self.directory,voice.key,speed,cache_dir=self.history.preview_dir))
             return
         if not self.engine or self.busy:
             return
@@ -91,7 +92,7 @@ class StudioSynthesisMixin:
         self.busy="preview"
         self.status.set("Đang tạo đoạn nghe thử cục bộ…")
         self.refresh_buttons()
-        self.worker("preview",lambda:render_preview(self.engine,self.torch,self.directory,quality=quality,speed=speed,**opts))
+        self.worker("preview",lambda:render_preview(self.engine,self.torch,self.directory,quality=quality,speed=speed,cache_dir=self.history.preview_dir,**opts))
 
     def load(self):
         engine, torch, presets = self.loader()
@@ -117,19 +118,66 @@ class StudioSynthesisMixin:
         threading.Thread(target=run,daemon=True).start()
 
     def cancel_render(self):
-        if self.busy=="render" and not self.render_cancel.is_set():
+        if self.busy=="render" and self.render_phase not in ("publish", "history") and not self.render_cancel.is_set():
             self.render_cancel.set()
-            self.status.set("Đang hủy sau đoạn đang xử lý; chưa lưu WAV hoặc lịch sử.")
+            self.render_detail.set("Đang hủy · chờ đoạn hiện tại kết thúc")
+            self.status.set("Đang hủy sau đoạn đang xử lý; nếu WAV đã lưu, tác vụ sẽ hoàn tất.")
             self.refresh_buttons()
 
     def _begin_render(self):
         self.render_cancel.clear()
-        self.render_progress.configure(maximum=1,value=0)
+        self.render_started = time.monotonic()
+        self.render_done = self.render_total = 0
+        self.render_synthesis_started = self.render_last_completed = None
+        self.render_phase = "prepare"
+        self._set_render_percent(0)
+        self.render_detail.set("Đang chuẩn bị · chia văn bản và kiểm tra bộ nhớ")
+        self._tick_render_clock()
         self.busy="render"
         self.refresh_buttons()
 
     def _render_progress(self,done,total):
-        self.events.put(("render_progress",(done,total)))
+        self.events.put(("render_progress",(done,total,time.monotonic())))
+
+    def _render_stage(self,stage):
+        self.events.put(("render_stage",stage))
+
+    @staticmethod
+    def _duration_label(seconds):
+        seconds=max(0,int(seconds))
+        hours,rem=divmod(seconds,3600)
+        minutes,seconds=divmod(rem,60)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes:02d}:{seconds:02d}"
+
+    def _set_render_percent(self, percent):
+        percent=max(0,min(100,int(percent)))
+        self.render_progress.configure(maximum=1,value=percent/100)
+        self.render_percent.set(f"{percent}%")
+
+    def _tick_render_clock(self, *, finished=False):
+        if self.render_started is None:return
+        elapsed=max(0,time.monotonic()-self.render_started)
+        eta="—"
+        if finished:
+            eta="00:00" if self.render_phase=="complete" else "—"
+        elif (self.render_phase=="synthesis" and self.render_done>=2 and self.render_total>self.render_done
+              and not self.render_cancel.is_set()):
+            # Estimate from actual completed segments, not an artificial ticker.
+            spent=self.render_last_completed-self.render_synthesis_started
+            average=spent/self.render_done
+            remaining=average*(self.render_total-self.render_done)-(time.monotonic()-self.render_last_completed)
+            eta="~"+self._duration_label(max(1,remaining)) if remaining>0 else "Đang tính lại"
+        self.render_time.set(f"Thời gian: {self._duration_label(elapsed)}  |  Còn lại: {eta}")
+
+    def _finish_render_progress(self, state, detail):
+        self.render_phase=state
+        if state=="complete":self._set_render_percent(100)
+        elif state in ("cancelled","error"):
+            # Keep the last reached percentage visible, not a false success.
+            pass
+        self.render_detail.set(detail)
+        self._tick_render_clock(finished=True)
+        self.render_started=None
 
     def render(self):
         if self.mode.get()==ENGLISH:
@@ -144,7 +192,7 @@ class StudioSynthesisMixin:
             self._begin_render()
             self.status.set("Đang tạo WAV tiếng Anh cục bộ...")
             self.worker("render",lambda:kokoro.render(self.directory,self.history,content,voice.key,voice.label,speed,
-                                                   progress=self._render_progress,cancel=self.render_cancel.is_set))
+                                                   progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set))
             return "break"
         if not self.engine or self.busy or self.generate.instate(("disabled",)):
             return "break"
@@ -162,7 +210,7 @@ class StudioSynthesisMixin:
         self._begin_render()
         self.status.set("Đang tạo WAV cục bộ…")
         self.worker("render",lambda:render_audio(self.engine,self.torch,self.history,text=text,quality=quality,speed=speed,
-                                                progress=self._render_progress,cancel=self.render_cancel.is_set,**opts))
+                                                progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set,**opts))
         return "break"
 
     def poll(self):
@@ -171,11 +219,31 @@ class StudioSynthesisMixin:
                 kind,payload = self.events.get_nowait()
                 if kind=="render_progress":
                     if self.busy=="render":
-                        done,total=payload
-                        self.render_progress.configure(maximum=max(total,1),value=done)
+                        done,total,occurred=payload
+                        if not done:self.render_synthesis_started=occurred
+                        self.render_last_completed=occurred
+                        self.render_done,self.render_total=done,total
+                        self.render_phase="synthesis"
+                        # 95% is based on completed chunks. Reserve the final 5%
+                        # for actual publication/metadata stages, never show 100% early.
+                        self._set_render_percent(95*done/max(total,1))
                         if not self.render_cancel.is_set():
-                            self.status.set(f"Đang tạo đoạn {min(done+1,total)}/{total} · Đã xong {done}/{total} ({round(100*done/max(total,1))}%).")
+                            detail=(f"Đang tạo đoạn {done+1}/{total} · Đã xong {done}/{total}" if done<total
+                                    else f"Đã xử lý {done}/{total} đoạn · Đang kiểm tra WAV")
+                            self.render_detail.set(detail)
+                            self.status.set(detail)
                     continue  # progress does not release the render lock
+                if kind=="render_stage":
+                    if self.busy=="render":
+                        self.render_phase=payload
+                        if not self.render_cancel.is_set():
+                            percent,detail={"publish":(97,"Đang hoàn thiện và lưu WAV"),
+                                            "history":(99,"Đang ghi lịch sử và dữ liệu xuất")}[payload]
+                            self._set_render_percent(percent)
+                            self.render_detail.set(detail)
+                            self.status.set(detail)
+                        self.refresh_buttons()
+                    continue
                 self.busy = None
                 if kind=="load":
                     self.engine,self.torch,self.voices = payload
@@ -211,20 +279,22 @@ class StudioSynthesisMixin:
                     except RuntimeError:
                         self.status.set("Đã tạo đoạn thử nhưng không phát được âm thanh.")
                 elif kind=="cancelled":
-                    self.render_progress.configure(maximum=1,value=0)
+                    self._finish_render_progress("cancelled","Đã hủy tạo audio · Không xuất bản WAV mới")
                     self.status.set("Đã hủy tạo giọng đọc. Không lưu WAV hoặc lịch sử mới.")
                 elif kind=="render":
-                    self.render_progress.configure(maximum=1,value=1)
                     row,secs = payload
+                    self._finish_render_progress("complete",f"Đã hoàn tất · {self.render_total}/{self.render_total} đoạn · WAV {row['seconds']:.1f} giây")
                     self.latest = row
                     self.update_latest()
                     self.refresh_history()
                     warning = " · Không ghi được nhật ký, WAV vẫn đã lưu." if row.get("history_warning") else ""
+                    if row.get("export_warning"):
+                        warning += " | Không ghi được một số file kèm WAV; WAV vẫn được lưu."
                     prompt = " · Có thể lưu mẫu vào thư viện." if row["mode"]==CLONE else ""
                     self.status.set(f"Đã lưu WAV · {row['seconds']:.1f} giây · xử lý {secs:.1f} giây" + warning + prompt)
                 else:
                     action,error_type,detail = payload
-                    if action=="render":self.render_progress.configure(maximum=1,value=0)
+                    if action=="render":self._finish_render_progress("error","Tạo audio thất bại · Hãy kiểm tra và thử lại")
                     self.status.set("Chưa nạp được mô hình." if action=="load" else "Chưa tạo được WAV.")
                     msg = detail if error_type=="ValueError" or detail=="Không đủ dung lượng trống để tạo WAV." else (
                         "Kiểm tra cấu hình, model offline và dung lượng bộ nhớ. Chi tiết trong loi-vieneu.log." if action=="load"
@@ -233,6 +303,7 @@ class StudioSynthesisMixin:
                 self.refresh_buttons()
         except queue.Empty:
             pass
+        if self.busy=="render":self._tick_render_clock()
         self.poll_timer = self.root.after(100,self.poll)
 
     def close(self):
