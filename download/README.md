@@ -1,5 +1,8 @@
-# Bộ cài hiện hành
+# Bộ cài Soft Việt Studio
 
-**[Tải ZIP 2.4.1 (bản sửa lỗi)](SoftViet-Studio-2.4.1-Hotfix.zip)**. Bộ cài và hướng dẫn nằm trong ZIP.
+Từ bản 2.5.0, bộ cài chính thức, ZIP và SHA-256 nằm trên
+[GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest).
 
-Bản 2.4.0 giữ để đối chiếu lịch sử, **không dùng để cài mới** vì lỗi phụ thuộc Pillow. Xem SHA-256 tại [SHA256SUMS.txt](SHA256SUMS.txt).
+Bản 2.4.1 còn được lưu ở đây để giữ hoạt động cho những liên kết cũ;
+khuyến nghị dùng bản mới nhất trên Releases. Bản 2.4.0 đã được gỡ khỏi
+danh mục tải hiện hành vì lỗi đã xác nhận; Git lưu lịch sử phiên bản.

@@ -124,6 +124,64 @@ def child_audio(audio, rate, tag):
     if peak>.98: out*=.98/peak
     return out
 
+def validate_speed(speed):
+    try:
+        speed = float(speed)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Tốc độ không hợp lệ.") from exc
+    if not .65 <= speed <= 1.5:
+        raise ValueError("Tốc độ phải từ 0,65x đến 1,50x.")
+    return speed
+
+
+def stretch_speech(audio, rate, speed=1.0):
+    """Pitch-preserving waveform-similarity overlap-add (WSOLA), offline.
+    Length = original / speed; no resampling or extra model dependencies.
+    At 1x the original waveform is returned unchanged.
+    """
+    speed = validate_speed(speed)
+    if speed == 1.0:
+        return audio
+    import numpy as np
+    from scipy import signal
+    x = np.asarray(audio, dtype=np.float32)
+    if x.ndim != 1 or not len(x) or not np.isfinite(x).all():
+        raise ValueError("Âm thanh nguồn không hợp lệ.")
+    target = max(1, round(len(x)/speed))
+    # Normalized time-domain overlap correlation keeps local pitch periods aligned.
+    frame = min(max(32, int(rate*.040)), len(x))
+    hop = max(1, frame//2)
+    overlap = frame-hop
+    if frame < 4:
+        return np.pad(x[:target], (0,max(0,target-len(x))))
+    radius = max(1, int(rate*.012))
+    fade = np.linspace(0,1,overlap,dtype=np.float32)
+    padded = np.pad(x, (0,frame+radius))
+    out = np.zeros(target+frame,dtype=np.float32)
+    out[:frame] = padded[:frame]
+    previous = 0
+    for pos in range(hop,target,hop):
+        center = min(max(0,round(pos*speed)),max(0,len(x)-1))
+        lo = min(max(0,previous+1,center-radius),len(x)-1)
+        hi = min(len(x),center+radius+1)
+        if hi <= lo:
+            lo = hi-1
+        ref = out[pos:pos+overlap].copy()
+        seg = padded[lo:hi+overlap-1]
+        if len(seg)>=overlap and float(np.dot(ref,ref))>1e-9:
+            corr=signal.correlate(seg,ref,mode="valid",method="fft")
+            energy=np.maximum(signal.fftconvolve(seg*seg,np.ones(overlap,dtype=np.float32),mode="valid"),1e-9)
+            score=corr/np.sqrt(energy)-.015*np.abs(np.arange(len(corr))+lo-center)/radius
+            idx=lo+int(np.argmax(score))
+        else:
+            idx=min(max(center,lo),hi-1)
+        previous=idx
+        chunk=padded[idx:idx+frame]
+        out[pos:pos+overlap]=ref*(1-fade)+chunk[:overlap]*fade
+        out[pos+overlap:pos+frame]=chunk[overlap:]
+    return out[:target]
+
+
 def filter_voices(items, search="", gender="", region="", featured=False, style="", source=""):
     words = fold(search).split()
     return [v for v in items if (not gender or v.gender == gender)
@@ -158,6 +216,7 @@ class History:
         self.wav.mkdir(parents=True, exist_ok=True)
         self.db = self.root / "studio-history.sqlite3"
         with closing(sqlite3.connect(self.db, timeout=4)) as con, con:
+            con.execute("BEGIN IMMEDIATE")
             con.execute("""CREATE TABLE IF NOT EXISTS renders (
                 filename TEXT PRIMARY KEY, created TEXT NOT NULL, mode TEXT NOT NULL,
                 voice_key TEXT, voice_label TEXT NOT NULL, seconds REAL NOT NULL,
@@ -166,8 +225,19 @@ class History:
             # Keep the original 8-column renders schema: an already-open V1 UI
             # may still issue INSERT INTO renders VALUES (...) until restarted.
             con.execute("""CREATE TABLE IF NOT EXISTS render_settings (
-                filename TEXT PRIMARY KEY, quality TEXT NOT NULL
+                filename TEXT PRIMARY KEY, quality TEXT NOT NULL,
+                speed REAL NOT NULL DEFAULT 1.0
             )""")
+            if not any(r[1]=="speed" for r in con.execute("PRAGMA table_info(render_settings)")):
+                con.execute("ALTER TABLE render_settings ADD COLUMN speed REAL NOT NULL DEFAULT 1.0")
+                # Recover the old English speed when it was encoded in a display label.
+                for filename, quality in con.execute("SELECT filename,quality FROM render_settings"):
+                    if quality.startswith("Kokoro · ") and quality.endswith("x"):
+                        try:
+                            old_speed = validate_speed(quality[len("Kokoro · "):-1])
+                        except ValueError:
+                            continue
+                        con.execute("UPDATE render_settings SET speed=? WHERE filename=?", (old_speed, filename))
             self._legacy_quality_column = any(r[1]=="quality" for r in con.execute("PRAGMA table_info(renders)"))
 
     def add(self, row):
@@ -179,8 +249,8 @@ class History:
                          (filename,created,mode,voice_key,voice_label,seconds,reference_path,denoise)
                          VALUES (:filename,:created,:mode,:voice_key,:voice_label,:seconds,
                                  :reference_path,:denoise)""", stored)
-            con.execute("INSERT INTO render_settings(filename,quality) VALUES (?,?)",
-                        (row["filename"],row.get("quality", DEFAULT_QUALITY)))
+            con.execute("INSERT INTO render_settings(filename,quality,speed) VALUES (?,?,?)",
+                        (row["filename"],row.get("quality", DEFAULT_QUALITY),validate_speed(row.get("speed",1.0))))
 
     def path(self, name):
         candidate = self.wav / name
@@ -197,7 +267,7 @@ class History:
             quality_fallback="r.quality," if self._legacy_quality_column else ""
             query=("SELECT r.filename,r.created,CASE WHEN r.mode='clone' AND r.voice_key LIKE 'clone:%' "
                    "THEN 'library' ELSE r.mode END AS mode,r.voice_key,r.voice_label,r.seconds,r.reference_path,r.denoise,"
-                   f"COALESCE(s.quality,{quality_fallback}?) AS quality FROM renders r "
+                   f"COALESCE(s.quality,{quality_fallback}?) AS quality,COALESCE(s.speed,1.0) AS speed FROM renders r "
                    "LEFT JOIN render_settings s ON s.filename=r.filename "
                    "ORDER BY r.created DESC, r.rowid DESC"+clause)
             return [dict(r) for r in con.execute(query,(DEFAULT_QUALITY,))]
@@ -243,8 +313,9 @@ def reference_info(file):
 
 
 def render_audio(engine, torch, history, *, text, key=None, label, sample=None, denoise=True,
-                 quality=DEFAULT_QUALITY, library_key=None):
+                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0):
     import numpy as np
+    speed = validate_speed(speed)
     text = text.strip()
     if not 1 <= len(text) <= 6000:
         raise ValueError("Nhập văn bản từ 1 đến 6.000 ký tự.")
@@ -263,6 +334,7 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
     # Keep the SDK's watermark behavior; no cloud backend is used.
     audio = engine.infer(text, **opts, **quality_options(quality))
     audio = child_audio(audio, 48000, tag)
+    audio = stretch_speech(audio, 48000, speed)
     if torch is not None:
         torch.cuda.synchronize()
     if not len(audio) or not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < .001:
@@ -282,7 +354,7 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
         staging.unlink(missing_ok=True)
     row = dict(filename=name, created=created.isoformat(timespec="seconds"), mode="library" if library_key else "clone" if sample else "preset",
                voice_key=library_key or key, voice_label=label, seconds=seconds,
-               reference_path=str(sample) if sample else None, denoise=int(denoise), quality=quality)
+               reference_path=str(sample) if sample else None, denoise=int(denoise), quality=quality, speed=speed)
     try:
         history.add(row)
     except (OSError, sqlite3.Error):
@@ -293,8 +365,9 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
 
 
 def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=True,
-                   quality=DEFAULT_QUALITY):
+                   quality=DEFAULT_QUALITY, speed=1.0):
     import numpy as np
+    speed = validate_speed(speed)
     if bool(sample) == bool(key):
         raise ValueError("Chọn giọng muốn nghe thử.")
     base, tag = child_base(key)
@@ -307,8 +380,8 @@ def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=T
         signature = str(key)
         opts = dict(voice=base)
     params = quality_options(quality)
-    token = hashlib.sha256(("v3turbo-preview-v2:" + signature + ":" +
-                            str(denoise) + ":" + quality).encode()).hexdigest()[:24]
+    token = hashlib.sha256(("v3turbo-preview-v3:" + signature + ":" +
+                            str(denoise) + ":" + quality + ":" + format(speed,".6f")).encode()).hexdigest()[:24]
     folder = Path(directory) / "voice-previews"
     folder.mkdir(exist_ok=True)
     path = folder / (token + ".wav")
@@ -323,6 +396,7 @@ def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=T
         torch.cuda.synchronize()
     audio = engine.infer(PREVIEW_TEXT, **opts, **params)
     audio = child_audio(audio, 48000, tag)
+    audio = stretch_speech(audio, 48000, speed)
     if torch is not None:
         torch.cuda.synchronize()
     if not len(audio) or not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < .001:

@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import atexit
+import queue
+import threading
 import hashlib
 import json
 import os
@@ -44,8 +47,13 @@ FILES = ("model.onnx","voices.bin","tokens.txt","lexicon-us-en.txt","lexicon-gb-
 READY = "kokoro-v1.0-sherpa-2.0.4.json"
 
 
+def _runtime_data(data):
+    override = os.environ.get("KOKORO_DATA_DIR")
+    return Path(override if override else data).resolve()
+
+
 def model_dir(data):
-    return Path(data) / "kokoro-model" / MODEL
+    return _runtime_data(data) / "kokoro-model" / MODEL
 
 
 def model_ready(data):
@@ -54,7 +62,7 @@ def model_ready(data):
 
 
 def ready(data):
-    p = Path(data)
+    p = _runtime_data(data)
     return (p / "kokoro-runtime" / READY).is_file() and model_ready(p)
 
 
@@ -91,7 +99,7 @@ def download(path, url, sha, size):
 
 
 def prepare(data):
-    data = Path(data).resolve()
+    data = _runtime_data(data)
     data.mkdir(parents=True, exist_ok=True)
     source = data / "kokoro-download"
     runtime = data / "kokoro-runtime"
@@ -177,43 +185,228 @@ def wav_info(path):
         return w.getnframes() / 24000
 
 
+# One model-bearing subprocess per Studio process. A US/UK switch discards the
+# old subprocess, so ONNX native allocators cannot retain both model instances.
+WORKER_IDLE_SECONDS = 180
+WORKER_TIMEOUT_SECONDS = 900
+MAX_FRAME_BYTES = 64 * 1024
+_PROTOCOL_VERSION = 1
+_worker_lock = threading.RLock()
+_active = None
+
+
+class _TransportError(RuntimeError):
+    """A worker was unavailable, crashed, timed out or broke framing."""
+
+
+class _EngineError(RuntimeError):
+    """A valid reply reported a synthesis error; no automatic retry."""
+
+
+def _line(obj):
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
+    if len(raw) > MAX_FRAME_BYTES:
+        raise _TransportError("Kokoro request exceeds protocol limit")
+    return raw
+
+
+def _decode(raw):
+    if not raw or len(raw) > MAX_FRAME_BYTES or not raw.endswith(b"\n"):
+        raise _TransportError("Kokoro protocol framing error")
+    try:
+        obj = json.loads(raw)
+        if not isinstance(obj, dict):
+            raise ValueError
+        return obj
+    except (ValueError, UnicodeError) as exc:
+        raise _TransportError("Kokoro protocol frame invalid") from exc
+
+
+def _console_python():
+    exe = Path(sys.executable)
+    if exe.name.lower() == "pythonw.exe":
+        console = exe.with_name("python.exe")
+        if console.is_file():
+            return str(console)
+    return str(exe)
+
+
+class _PersistentWorker:
+    def __init__(self, data, region):
+        self.data = Path(data).resolve()
+        self.region = region
+        self.results = queue.Queue(maxsize=1)
+        self.process = subprocess.Popen(
+            [_console_python(), str(Path(__file__).resolve()), "--persistent-worker",
+             str(self.data), region],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), bufsize=0,
+        )
+        self.reader = threading.Thread(target=self._read, name="Kokoro-replies", daemon=True)
+        self.reader.start()
+
+    def _read(self):
+        try:
+            while True:
+                raw = self.process.stdout.readline(MAX_FRAME_BYTES + 1)
+                if not raw:
+                    raise _TransportError("Kokoro worker exited")
+                reply = _decode(raw)
+                self.results.put_nowait(reply)
+        except (OSError, ValueError, queue.Full, _TransportError):
+            try: self.results.put_nowait(None)
+            except queue.Full: pass
+
+    def request(self, path, text, voice, speed):
+        if self.process.poll() is not None:
+            raise _TransportError("Kokoro worker exited")
+        request_id = uuid.uuid4().hex
+        frame = _line({"v": _PROTOCOL_VERSION, "id": request_id, "path": str(path),
+                       "text": text, "voice": voice, "speed": speed})
+        # Bound even the pipe-write step: if a hung worker stops reading, an
+        # input larger than the OS pipe buffer must not block Studio forever.
+        def send():
+            try:
+                view = memoryview(frame)
+                while view:
+                    count = self.process.stdin.write(view)
+                    if not count:
+                        raise OSError("closed")
+                    view = view[count:]
+                self.process.stdin.flush()
+            except (OSError, ValueError):
+                try: self.results.put_nowait(None)
+                except queue.Full: pass
+        writer = threading.Thread(target=send, name="Kokoro-request", daemon=True)
+        writer.start()
+        try:
+            reply = self.results.get(timeout=WORKER_TIMEOUT_SECONDS)
+        except queue.Empty as exc:
+            raise _TransportError("Kokoro worker timed out") from exc
+        if not reply or reply.get("v") != _PROTOCOL_VERSION or reply.get("id") != request_id:
+            raise _TransportError("Kokoro worker unavailable or reply invalid")
+        if reply.get("ok") is not True:
+            raise _EngineError("Kokoro could not synthesize this request.")
+
+    def close(self):
+        # Kill before closing streams to unblock any reader/writer in the OS.
+        if self.process.poll() is None:
+            try: self.process.terminate()
+            except OSError: pass
+        try: self.process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=3)
+        for stream in (self.process.stdin, self.process.stdout):
+            try: stream.close()
+            except (OSError, ValueError): pass
+
+
+def _close_locked():
+    global _active
+    old, _active = _active, None
+    if old is not None:
+        old.close()
+
+
+def close_worker():
+    """Public optional shutdown hook; also registered with atexit."""
+    with _worker_lock:
+        _close_locked()
+
+
+def _exit_worker():
+    # Never wait for a synthesis thread to release its lock during interpreter
+    # shutdown. The child also exits on stdin EOF if the parent is terminated.
+    worker = _active
+    if worker is not None and worker.process.poll() is None:
+        try: worker.process.terminate()
+        except OSError: pass
+        try: worker.process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            try: worker.process.kill()
+            except OSError: pass
+
+
+atexit.register(_exit_worker)
+
+
+def _region(key):
+    base = key.rsplit(":", 1)[-1]
+    return "gb" if base.startswith("b") else "us"
+
+
+def _get_worker(data, region):
+    global _active
+    data = _runtime_data(data)
+    if _active and (_active.data != data or _active.region != region or
+                    _active.process.poll() is not None):
+        _close_locked()
+    if _active is None:
+        try:
+            _active = _PersistentWorker(data, region)
+        except OSError as exc:
+            raise _TransportError("Kokoro worker failed to start") from exc
+    return _active
+
+
 def synthesize(data, path, text, key, speed=1.0):
     if not ready(data):
         raise ValueError("Kokoro chưa được cài đặt; dùng bộ cài hoặc --prepare-english.")
     key = key.removeprefix("kokoro:")
     if key not in VOICE_IDS and key not in CHILD_IDS or not 0.65 <= float(speed) <= 1.5 or not 1 <= len(text.strip()) <= 6000:
         raise ValueError("Chọn giọng Anh hợp lệ, tốc độ 0.65–1.50 và văn bản 1–6.000 ký tự.")
-    payload = json.dumps({"text":text.strip(),"voice":key,"speed":float(speed)},ensure_ascii=False).encode("utf-8")
-    result = subprocess.run([sys.executable,str(Path(__file__).resolve()),"--worker",str(Path(data).resolve()),
-                             str(Path(path).resolve())],input=payload,capture_output=True,
-                            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),timeout=900)
-    if result.returncode != 0:
-        # Never include the user's text or command stdin in logs.
-        raise RuntimeError("Kokoro backend failed (exit "+str(result.returncode)+").")
-    return wav_info(path)
+    path = Path(path).resolve()
+    # Never expose a truncated result or overwrite an existing file on error.
+    with _worker_lock:
+        for attempt in range(2):
+            stage = path.with_name("." + path.name + "." + uuid.uuid4().hex + ".worker.wav")
+            try:
+                client = _get_worker(data, _region(key))
+                client.request(stage, text.strip(), key, float(speed))
+                seconds = wav_info(stage)
+                stage.replace(path)
+                return seconds
+            except _TransportError:
+                _close_locked()
+                if attempt:
+                    raise RuntimeError("Kokoro backend did not respond after one restart.") from None
+            except _EngineError:
+                # A model-side error is not retried. Discard native state to
+                # let the next user request start cleanly.
+                _close_locked()
+                raise
+            finally:
+                stage.unlink(missing_ok=True)
 
 
-def worker(data, path, request):
+def _load_tts(data, region):
+    data = _runtime_data(data)
     # Separate process and import path prevent ONNX runtime/DLL conflicts with VieNeu.
-    sys.path.insert(0,str(Path(data)/"kokoro-runtime"))
+    sys.path.insert(0, str(Path(data) / "kokoro-runtime"))
     import sherpa_onnx
-    import numpy as np
     p = model_dir(data)
-    from vieneu_studio_core import child_base, child_audio
-    k,tag = child_base(request["voice"])
-    if k not in VOICE_IDS:
-        raise ValueError("Unknown speaker")
-    region = "gb" if k.startswith("b") else "us"
     cfg = sherpa_onnx.OfflineTtsConfig(
         model=sherpa_onnx.OfflineTtsModelConfig(
             kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
-                model=str(p/"model.onnx"),voices=str(p/"voices.bin"),tokens=str(p/"tokens.txt"),
-                data_dir=str(p/"espeak-ng-data"),lexicon=str(p/f"lexicon-{region}-en.txt")),
-            provider="cpu",debug=False,num_threads=min(6,os.cpu_count() or 2)),
+                model=str(p/"model.onnx"), voices=str(p/"voices.bin"), tokens=str(p/"tokens.txt"),
+                data_dir=str(p/"espeak-ng-data"), lexicon=str(p/f"lexicon-{region}-en.txt")),
+            provider="cpu", debug=False, num_threads=min(6, os.cpu_count() or 2)),
         max_num_sentences=2)
     if not cfg.validate():
         raise RuntimeError("Kokoro configuration invalid")
-    tts=sherpa_onnx.OfflineTts(cfg)
+    return sherpa_onnx.OfflineTts(cfg)
+
+
+def worker(data, path, request, tts=None):
+    # Legacy single-shot CLI remains supported.
+    import numpy as np
+    from vieneu_studio_core import child_base, child_audio
+    k, tag = child_base(request["voice"])
+    if k not in VOICE_IDS:
+        raise ValueError("Unknown speaker")
+    if tts is None:
+        tts = _load_tts(data, _region(k))
     text=request["text"].strip()
     chunks=[]
     # Bound chunk lengths; preserve word boundaries and natural sentence punctuation.
@@ -268,7 +461,7 @@ def render(data, history, text, key, label, speed):
     finally:
         stage.unlink(missing_ok=True)
     row=dict(filename=name,created=created.isoformat(timespec="seconds"),mode="english",voice_key=key,
-             voice_label=label, seconds=seconds,reference_path=None,denoise=0,quality=f"Kokoro · {speed:.2f}x")
+             voice_label=label, seconds=seconds,reference_path=None,denoise=0,speed=float(speed),quality=f"Kokoro · {speed:.2f}x")
     try: history.add(row)
     except Exception: row["history_warning"]=True
     return row,time.perf_counter()-started
@@ -286,9 +479,79 @@ def smoke(data):
         return info
 
 
+def _persistent_main(data, region):
+    """One request at a time; EOF immediately terminates orphaned workers."""
+    # Duplicate the original protocol stdout then divert library/native output.
+    # stderr is suppressed by the parent; neither user text nor paths are logged.
+    proto = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.setmode(proto.fileno(), os.O_BINARY)
+        msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+    with open(os.devnull, "wb") as sink:
+        os.dup2(sink.fileno(), sys.stdout.fileno())
+        os.dup2(sink.fileno(), sys.stderr.fileno())
+    # Import numpy/child processing before sherpa/ONNX, matching the legacy
+    # one-shot import order to avoid native numerical runtime conflicts.
+    import numpy
+    try:
+        import scipy.signal  # child pitch processing, load numerical DLLs before ONNX
+    except ImportError:
+        pass  # adult speech works; child requests report a generic engine error
+    from vieneu_studio_core import child_base, child_audio
+    inbound = queue.Queue(maxsize=1)
+
+    def read_input():
+        try:
+            while True:
+                raw = sys.stdin.buffer.readline(MAX_FRAME_BYTES + 1)
+                if not raw:
+                    os._exit(0)  # parent exited, even while native inference runs
+                req = _decode(raw)
+                inbound.put_nowait(req)
+        except (OSError, ValueError, queue.Full, _TransportError):
+            os._exit(2)
+    threading.Thread(target=read_input, name="Kokoro-input", daemon=True).start()
+    tts = None
+    while True:
+        try:
+            req = inbound.get(timeout=WORKER_IDLE_SECONDS)
+        except queue.Empty:
+            os._exit(0)  # do not finalize a blocked daemon stdin reader
+        request_id = req.get("id")
+        try:
+            if (req.get("v") != _PROTOCOL_VERSION or not isinstance(request_id, str)
+                or not isinstance(req.get("text"), str)
+                or not 1 <= len(req["text"].strip()) <= 6000
+                or req.get("voice") not in VOICE_IDS + tuple(CHILD_IDS)
+                or not 0.65 <= float(req["speed"]) <= 1.5
+                or _region(req["voice"]) != region
+                or not isinstance(req.get("path"), str)):
+                raise ValueError("Invalid request")
+            if tts is None:
+                tts = _load_tts(data, region)
+            worker(data, req["path"], req, tts=tts)
+            reply = {"v": _PROTOCOL_VERSION, "id": request_id, "ok": True}
+        except Exception:
+            reply = {"v": _PROTOCOL_VERSION, "id": request_id, "ok": False}
+            tts = None
+        try:
+            proto.write(_line(reply))
+            proto.flush()
+        except (OSError, _TransportError):
+            os._exit(0)
+
+
 if __name__ == "__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--worker",nargs=2,required=True)
+    modes=parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--worker",nargs=2)
+    modes.add_argument("--persistent-worker",nargs=2)
     opt=parser.parse_args()
-    worker(*opt.worker,json.loads(sys.stdin.buffer.read()))
-
+    if opt.worker:
+        worker(*opt.worker,json.loads(sys.stdin.buffer.read()))
+    else:
+        data, region = opt.persistent_worker
+        if region not in ("us", "gb"):
+            parser.error("Invalid region")
+        _persistent_main(data, region)

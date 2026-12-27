@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "sdk_version": "3.8.7",
+  "repositories": {
+    "vieneu": {
+      "repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo",
+      "revision": "b5daee790bf7f94da74232259b4d8388dd2b80a7",
+      "metadata": "https://huggingface.co/api/models/pnnbao-ump/VieNeu-TTS-v3-Turbo/revision/b5daee790bf7f94da74232259b4d8388dd2b80a7?blobs=true",
+      "files": {
+        "config.json": {
+          "sha256": "eee8e032cb936a60312f594a8156c086173a9c0255a545bd11a448f22a7c77ae",
+          "size": 1553,
+          "backend": "common",
+          "git_blob_id": "aa9c4e4550e8b9cf06ee47ad16009ef9609c8928",
+          "official_lfs_sha256": null
+        },
+        "denoiser.onnx": {
+          "sha256": "b7621953291cfe05e695a9c0ff4255aa2f93239fc17c26627e18b7b6b8f72f0b",
+          "size": 42661414,
+          "backend": "common",
+          "git_blob_id": "99ec4ada2921d9c3a18a444d328fe89eaeed3790",
+          "official_lfs_sha256": "b7621953291cfe05e695a9c0ff4255aa2f93239fc17c26627e18b7b6b8f72f0b"
+        },
+        "speaker_encoder.onnx": {
+          "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+          "size": 28303423,
+          "backend": "common",
+          "git_blob_id": "7b08523b2e28e437cfb1a0312723a5ab0bac287e",
+          "official_lfs_sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+        },
+        "update/config.json": {
+          "sha256": "a9f8d9c4b4736448ab355d1a98cfe48f5e39aecf2916c37b0806c228612e9a2d",
+          "size": 2152,
+          "backend": "gpu",
+          "git_blob_id": "0f5d73f1779b514b9cd5692faeeb438898aeb36f",
+          "official_lfs_sha256": null
+        },
+        "update/model.safetensors": {
+          "sha256": "119003a9e121760d1c3b9b50bd675bfde8d5f3de2b12641cf97a17d3883a5da7",
+          "size": 247974928,
+          "backend": "gpu",
+          "git_blob_id": "623b050ab80a333112292614ce97050772bf6d28",
+          "official_lfs_sha256": "119003a9e121760d1c3b9b50bd675bfde8d5f3de2b12641cf97a17d3883a5da7"
+        },
+        "update/special_tokens_map.json": {
+          "sha256": "e7ad7c838b1e3c669a85e7caf940c01267e4d2448c99a14228e6d1708d7e99e6",
+          "size": 1108,
+          "backend": "gpu",
+          "git_blob_id": "7857da5dcab823f7487da44c8c91b73692da3a62",
+          "official_lfs_sha256": null
+        },
+        "update/tokenizer_config.json": {
+          "sha256": "92275a9c86820184aef42a27439b1aab4605d96a694a1cc6e23970c6152c3fa6",
+          "size": 8617,
+          "backend": "gpu",
+          "git_blob_id": "90be93d49d1629f8f1f802a9e8150447fff6d1a6",
+          "official_lfs_sha256": null
+        },
+        "update/tokenizer.json": {
+          "sha256": "6cc6bcbe380b8c37bd9f2514e37c5dfa3e00e122c6e3125dae5c4afe48e39158",
+          "size": 22320,
+          "backend": "gpu",
+          "git_blob_id": "5c9785c19639481f69f407f8b96859f0ea0d65af",
+          "official_lfs_sha256": null
+        },
+        "onnx_update/config.json": {
+          "sha256": "17d89d414ee302a82db7b330bf57b4cdf8541569392119c81f552178cafcb79b",
+          "size": 2152,
+          "backend": "cpu",
+          "git_blob_id": "9d6c81dbafafaf833371207f5efe35664cb917ba",
+          "official_lfs_sha256": null
+        },
+        "onnx_update/tokenizer.json": {
+          "sha256": "6cc6bcbe380b8c37bd9f2514e37c5dfa3e00e122c6e3125dae5c4afe48e39158",
+          "size": 22320,
+          "backend": "cpu",
+          "git_blob_id": "5c9785c19639481f69f407f8b96859f0ea0d65af",
+          "official_lfs_sha256": null
+        },
+        "onnx_update/vieneu_acoustic_cached.onnx": {
+          "sha256": "f631e3387c788c3d8b9a5ac5df94952af5bc4c4d1049ff8a751e76a246fff2d4",
+          "size": 7207223,
+          "backend": "cpu",
+          "git_blob_id": "23b4642fbf8940ce2abaf8e052065925e1c79680",
+          "official_lfs_sha256": "f631e3387c788c3d8b9a5ac5df94952af5bc4c4d1049ff8a751e76a246fff2d4"
+        },
+        "onnx_update/vieneu_backbone_shared.data": {
+          "sha256": "c7c072193db33d0542457e2612c7272c44c4279d1cafaf0aa4c379964911db2f",
+          "size": 415319040,
+          "backend": "cpu",
+          "git_blob_id": "861bb38eec7ee27055285e74fd847a4994194ba9",
+          "official_lfs_sha256": "c7c072193db33d0542457e2612c7272c44c4279d1cafaf0aa4c379964911db2f"
+        },
+        "onnx_update/vieneu_decode_step.onnx": {
+          "sha256": "bedc379cea61ea5d616312750d95ad3924e055856662d19187a889a5edc24ceb",
+          "size": 306134,
+          "backend": "cpu",
+          "git_blob_id": "f7f4dc384f86f01cc0fbd941aeee12215038edca",
+          "official_lfs_sha256": "bedc379cea61ea5d616312750d95ad3924e055856662d19187a889a5edc24ceb"
+        },
+        "onnx_update/vieneu_prefill.onnx": {
+          "sha256": "27f8b064f6b57b5448e95d095f1959588c005d614678045c2b97ecccf3b7a0f7",
+          "size": 324499,
+          "backend": "cpu",
+          "git_blob_id": "d132cbac82e9a5771d1a391b8403cc0ae0b5714d",
+          "official_lfs_sha256": "27f8b064f6b57b5448e95d095f1959588c005d614678045c2b97ecccf3b7a0f7"
+        },
+        "onnx_update/vieneu_v3_heads.npz": {
+          "sha256": "fb22484baa424bbb775133a6e5f0d00d6299b2b256fbe3312a864b85b9aed01e",
+          "size": 52219622,
+          "backend": "cpu",
+          "git_blob_id": "5aacf07cb1e45ec1182b60a5cac66be997e12307",
+          "official_lfs_sha256": "fb22484baa424bbb775133a6e5f0d00d6299b2b256fbe3312a864b85b9aed01e"
+        }
+      }
+    },
+    "moss_gpu": {
+      "repo": "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano",
+      "revision": "6aa02b01e445cc585582cf0ba480bc3ea6c8dd68",
+      "metadata": "https://huggingface.co/api/models/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano/revision/6aa02b01e445cc585582cf0ba480bc3ea6c8dd68?blobs=true",
+      "files": {
+        "__init__.py": {
+          "sha256": "ed0b4910a5e53b1dfc3234cfcf96e2c6890d339f9134a3dfed8481d01b3768fd",
+          "size": 52,
+          "backend": "gpu",
+          "git_blob_id": "be87d805388ff76659c35e7273e8c3687b55eeff",
+          "official_lfs_sha256": null
+        },
+        "config.json": {
+          "sha256": "b38892f8ba00efc18af2ad9eca999c7603f871548c2e7f99258cb1cefc70ee06",
+          "size": 7385,
+          "backend": "gpu",
+          "git_blob_id": "1789fbb15e81a782e83a726998b7c910aade93cf",
+          "official_lfs_sha256": null
+        },
+        "configuration_moss_audio_tokenizer.py": {
+          "sha256": "b2d67dc4581e70f4b69b2d7eccefe32581d0c5192fe4d97fe1830e94a255b8aa",
+          "size": 19249,
+          "backend": "gpu",
+          "git_blob_id": "2efd84a7f1b9682d530616e434b13b8dec560136",
+          "official_lfs_sha256": null
+        },
+        "model-00001-of-00001.safetensors": {
+          "sha256": "34d9880d805eecb21bde975202b1c256dbd0eb98c8680b9d3aeffd2bc6ac2f67",
+          "size": 87922568,
+          "backend": "gpu",
+          "git_blob_id": "0eb20a3607f11c3070a66415c638cdf79af3e82a",
+          "official_lfs_sha256": "34d9880d805eecb21bde975202b1c256dbd0eb98c8680b9d3aeffd2bc6ac2f67"
+        },
+        "model.safetensors.index.json": {
+          "sha256": "2bf639e2c37c8502b1d0d92bf616b8108cb9975d42f587487a103682575b1d6d",
+          "size": 34346,
+          "backend": "gpu",
+          "git_blob_id": "c1e82d52cc62a951fa73edf0df3980215c516832",
+          "official_lfs_sha256": null
+        },
+        "modeling_moss_audio_tokenizer.py": {
+          "sha256": "b14af7c188944da5101adbd4aaa9c3617d66b83507f0efbd6eb416381a105930",
+          "size": 138814,
+          "backend": "gpu",
+          "git_blob_id": "17fc9d059a1dc0fede4cfd1dfed2cffaef70a4c1",
+          "official_lfs_sha256": null
+        }
+      }
+    },
+    "moss_cpu": {
+      "repo": "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX",
+      "revision": "ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
+      "metadata": "https://huggingface.co/api/models/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/revision/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae?blobs=true",
+      "files": {
+        "codec_browser_onnx_meta.json": {
+          "sha256": "3e291c883bb7d11ff2fe8e964e3e495519760358859f35c951254c7741592731",
+          "size": 17036,
+          "backend": "cpu",
+          "git_blob_id": "886953a56489516b847b7c1c953bde063eb78faa",
+          "official_lfs_sha256": null
+        },
+        "moss_audio_tokenizer_decode_full.onnx": {
+          "sha256": "0fbbafe3fd4afa2a019af5c5ced204af6e2d1db044fa40f021525d2aee95b4ac",
+          "size": 681902,
+          "backend": "cpu",
+          "git_blob_id": "364cf6154c209cc8f709e8931dc9e21dc94132f7",
+          "official_lfs_sha256": "0fbbafe3fd4afa2a019af5c5ced204af6e2d1db044fa40f021525d2aee95b4ac"
+        },
+        "moss_audio_tokenizer_decode_shared.data": {
+          "sha256": "e69d52e0f4e84ca27850557ee54face46632d3a5a16c89bd246c7c408466dcad",
+          "size": 44198912,
+          "backend": "cpu",
+          "git_blob_id": "435aa9e8047313a6ceaaa643a4ee754317719719",
+          "official_lfs_sha256": "e69d52e0f4e84ca27850557ee54face46632d3a5a16c89bd246c7c408466dcad"
+        },
+        "moss_audio_tokenizer_decode_step.onnx": {
+          "sha256": "9527c86a29e1837edec1f74db57d5eeaadb3a715af3382703566460afed25855",
+          "size": 351400,
+          "backend": "cpu",
+          "git_blob_id": "c1eee2aaf1dbcb551c0adfdc87722cbe5c90a004",
+          "official_lfs_sha256": "9527c86a29e1837edec1f74db57d5eeaadb3a715af3382703566460afed25855"
+        },
+        "moss_audio_tokenizer_encode.data": {
+          "sha256": "aa751265b2bab2887eac224484546b194875aa7494b607115439b3dc6b228a2c",
+          "size": 44507136,
+          "backend": "cpu",
+          "git_blob_id": "2ee3e74a1b956b8472c149cda271d85f0d737eab",
+          "official_lfs_sha256": "aa751265b2bab2887eac224484546b194875aa7494b607115439b3dc6b228a2c"
+        },
+        "moss_audio_tokenizer_encode.onnx": {
+          "sha256": "eadea4a645abdcf98714c7aead122ee2ce7da6e080f9f80b977cd1ca8e19473a",
+          "size": 815775,
+          "backend": "cpu",
+          "git_blob_id": "e7b213e4b35bc4fe7d975829bc2234048bb4bab0",
+          "official_lfs_sha256": "eadea4a645abdcf98714c7aead122ee2ce7da6e080f9f80b977cd1ca8e19473a"
+        }
+      }
+    }
+  }
+}
