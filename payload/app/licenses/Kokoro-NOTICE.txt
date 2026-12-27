@@ -1,0 +1,13 @@
+Kokoro-82M v1.0 model weights and voices: hexgrad, Apache License 2.0.
+Official model: https://huggingface.co/hexgrad/Kokoro-82M
+Sherpa-ONNX runtime: k2-fsa, Apache License 2.0.
+https://github.com/k2-fsa/sherpa-onnx
+Model conversion: https://github.com/taylorchu/kokoro-onnx/releases/tag/v0.2.0
+Sherpa package and speaker IDs:
+https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2
+The public model archive is downloaded at install time, SHA-256:
+554078e536e7f426be00f3bda601307dbc26b3baa3607af962abe61fe167c25c
+Soft Viet Studio is an independent wrapper. English exports are native 24 kHz, CPU-only.
+No personal voice sources or recordings are included. Use outputs responsibly.
+

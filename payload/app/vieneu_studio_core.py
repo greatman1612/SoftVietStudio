@@ -1,0 +1,339 @@
+"""Local persistence and audio rules for the VieNeu desktop interface."""
+from __future__ import annotations
+
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+import sqlite3
+import hashlib
+import time
+import unicodedata
+import uuid
+import wave
+
+
+def fold(value):
+    value = str(value).casefold().replace("đ", "d")
+    return "".join(c for c in unicodedata.normalize("NFD", value)
+                   if not unicodedata.combining(c))
+
+
+@dataclass(frozen=True)
+class Voice:
+    key: str
+    label: str
+    gender: str = ""
+    region: str = ""
+    featured: bool = False
+    style: str = ""
+    description: str = ""
+    source: str = "preset"
+    aliases: tuple = ()
+
+
+def read_voices(engine, presets):
+    import re
+    results = []
+    for label, key in presets:
+        meta = engine.get_preset_voice(key)
+        gender = fold(meta.get("gender", ""))
+        gender = {"male": "Nam", "nam": "Nam", "female": "Nữ", "nu": "Nữ"}.get(gender, "")
+        desc = fold(" ".join(str(meta.get(k, "")) for k in ("region", "accent", "description")) + " " + label)
+        parts = [fold(p.strip()) for p in str(meta.get("description", "")).split("·")]
+        listed = str(meta.get("region") or meta.get("accent") or (parts[1] if len(parts) > 1 else "")).strip()
+        region = {"bac":"Miền Bắc", "trung":"Miền Trung", "nam":"Miền Nam"}.get(fold(listed)) or next((label for pat, label in [
+            (r"\b(?:mien bac|giong bac|northern|ha noi|bac)\b", "Miền Bắc"),
+            (r"\b(?:mien trung|giong trung|central|hue|trung)\b", "Miền Trung"),
+            (r"\b(?:mien nam|giong nam|southern|sai gon)\b", "Miền Nam"),
+        ] if re.search(pat, desc)), "")
+        raw_style = fold(meta.get("style", ""))
+        style = {"tu_nhien":"Tự nhiên", "doc_truyen":"Kể chuyện", "tin_tuc":"Tin tức"}.get(raw_style, "")
+        if not style:
+            style = ("Kể chuyện" if "ke chuyen" in desc or "doc truyen" in desc else
+                     "Tin tức" if "tin tuc" in desc else "Tự nhiên" if "tu nhien" in desc else "")
+        results.append(Voice(key, label, gender, region, bool(meta.get("featured")),
+                             style, str(meta.get("description", "")), "preset",
+                             tuple(str(a) for a in (meta.get("aliases") or []))))
+    return results
+
+
+CHILD_STYLE = "Trẻ em (mô phỏng)"
+
+def child_variants(voices):
+    """Synthetic character presets derived from bundled adult TTS voices only."""
+    out=[]
+    preferred={"Nam":("Hải Đăng","Thanh Bình","Minh Đức","Quốc Tuấn"),
+               "Nữ":("Ngọc Linh","Quỳnh Anh","Đoan Trang","Ái Hân")}
+    for region in ("Miền Bắc","Miền Trung","Miền Nam"):
+        for gender in ("Nam","Nữ"):
+            options=[v for v in voices if v.region==region and v.gender==gender]
+            if not options: continue
+            base=min(options,key=lambda v: next((i for i,n in enumerate(preferred[gender]) if fold(n) in fold(v.label)),100))
+            tag="boy" if gender=="Nam" else "girl"
+            label=("Bé trai" if tag=="boy" else "Bé gái")+" · "+region
+            out.append(Voice("child:"+tag+":"+base.key,label,gender,region,False,CHILD_STYLE,
+                             "Giọng nhân vật trẻ em tổng hợp từ giọng có sẵn, không phải mẫu trẻ em thật.",
+                             "preset",("child","kid","tre em","hoat hinh",base.label)))
+    return list(voices)+out
+
+def child_base(key):
+    if isinstance(key,str) and key.startswith("child:"):
+        prefix,tag,base=key.split(":",2)
+        if tag not in ("boy","girl") or not base: raise ValueError("Mã giọng trẻ em không hợp lệ.")
+        return base, tag
+    return key,None
+
+def child_audio(audio, rate, tag):
+    """Pitch and vocal-tract scale, time-restored using waveform-similarity overlap-add.
+    Does not use any recordings of children and keeps native sample rate and duration."""
+    if not tag: return audio
+    import numpy as np
+    from scipy import signal
+    from fractions import Fraction
+    x=np.asarray(audio,dtype=np.float32)
+    if x.ndim!=1 or len(x)<rate//10: return audio
+    factor=1.34 if tag=="boy" else 1.23
+    frac=Fraction(1/factor).limit_denominator(200)
+    y=signal.resample_poly(x,frac.numerator,frac.denominator).astype(np.float32)
+    # Quarter-overlap, local correlation to align pitch periods instead of phase smearing.
+    n=max(32,int(rate*.040)); overlap=n//2; hop=n-overlap; search=int(rate*.012)
+    fade=np.linspace(0,1,overlap,dtype=np.float32)
+    out=np.zeros(len(x)+n,dtype=np.float32)
+    padded=np.pad(y,(0,n+search))
+    out[:n]=padded[:n]
+    previous=0
+    for pos in range(hop,len(x),hop):
+        center=round(pos/factor)
+        low=max(previous+1,center-search,0); hi=min(len(y),center+search+1)
+        if hi<=low: break
+        ref=out[pos:pos+overlap]
+        seg=padded[low:hi+overlap-1]
+        if float(np.dot(ref,ref))>1e-8 and len(seg)>=overlap:
+            corr=signal.correlate(seg,ref,mode="valid",method="fft")
+            energies=np.maximum(signal.fftconvolve(seg*seg,np.ones(overlap,dtype=np.float32),mode="valid"),1e-8)
+            score=corr/np.sqrt(energies)-.015*np.abs(np.arange(len(corr))+low-center)/max(1,search)
+            index=low+int(np.argmax(score))
+        else: index=min(max(center,low),hi-1)
+        previous=index
+        frame=padded[index:index+n]
+        out[pos:pos+overlap]=ref*(1-fade)+frame[:overlap]*fade
+        out[pos+overlap:pos+n]=frame[overlap:]
+    out=out[:len(x)]
+    peak=float(np.max(np.abs(out)))
+    if peak>.98: out*=.98/peak
+    return out
+
+def filter_voices(items, search="", gender="", region="", featured=False, style="", source=""):
+    words = fold(search).split()
+    return [v for v in items if (not gender or v.gender == gender)
+            and (not region or v.region == region) and (not featured or v.featured)
+            and (not style or v.style == style) and (not source or v.source == source)
+            and all(w in fold(" ".join((v.key, v.label, v.gender, v.region, v.style,
+                                       v.description, *v.aliases))) for w in words)]
+
+
+# Turbo ignores its deprecated "style" argument. These are real sampling controls,
+# not newly invented voices. Default preserves the SDK settings exactly.
+QUALITY_OPTIONS = {
+    "Tự nhiên (mặc định)": {},
+    "Ổn định · rõ lời": {"temperature": 0.65, "top_p": 0.93, "top_k": 25},
+    "Linh hoạt (thử nghiệm)": {"temperature": 0.88, "top_p": 0.96, "top_k": 30},
+}
+DEFAULT_QUALITY = next(iter(QUALITY_OPTIONS))
+PREVIEW_TEXT = ("Có những câu chuyện bắt đầu từ một điều thật giản dị. "
+                "Hãy cùng khám phá những điều thú vị trong cuộc sống mỗi ngày.")
+
+
+def quality_options(quality):
+    if quality not in QUALITY_OPTIONS:
+        raise ValueError("Chế độ phát âm không hợp lệ.")
+    return dict(QUALITY_OPTIONS[quality])
+
+
+class History:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.wav = self.root / "WAV"
+        self.wav.mkdir(parents=True, exist_ok=True)
+        self.db = self.root / "studio-history.sqlite3"
+        with closing(sqlite3.connect(self.db, timeout=4)) as con, con:
+            con.execute("""CREATE TABLE IF NOT EXISTS renders (
+                filename TEXT PRIMARY KEY, created TEXT NOT NULL, mode TEXT NOT NULL,
+                voice_key TEXT, voice_label TEXT NOT NULL, seconds REAL NOT NULL,
+                reference_path TEXT, denoise INTEGER NOT NULL DEFAULT 1
+            )""")
+            # Keep the original 8-column renders schema: an already-open V1 UI
+            # may still issue INSERT INTO renders VALUES (...) until restarted.
+            con.execute("""CREATE TABLE IF NOT EXISTS render_settings (
+                filename TEXT PRIMARY KEY, quality TEXT NOT NULL
+            )""")
+            self._legacy_quality_column = any(r[1]=="quality" for r in con.execute("PRAGMA table_info(renders)"))
+
+    def add(self, row):
+        if self.path(row["filename"]) is None:
+            raise ValueError("Tên file WAV không hợp lệ.")
+        with closing(sqlite3.connect(self.db, timeout=4)) as con, con:
+            stored=dict(row,mode="clone" if row.get("mode")=="library" else row["mode"])
+            con.execute("""INSERT INTO renders
+                         (filename,created,mode,voice_key,voice_label,seconds,reference_path,denoise)
+                         VALUES (:filename,:created,:mode,:voice_key,:voice_label,:seconds,
+                                 :reference_path,:denoise)""", stored)
+            con.execute("INSERT INTO render_settings(filename,quality) VALUES (?,?)",
+                        (row["filename"],row.get("quality", DEFAULT_QUALITY)))
+
+    def path(self, name):
+        candidate = self.wav / name
+        if not name or Path(name).name != name or candidate.suffix.lower() != ".wav":
+            return None
+        try:
+            return candidate if candidate.resolve().parent == self.wav.resolve() else None
+        except OSError:
+            return None
+
+    def _rows(self, clause=""):
+        with closing(sqlite3.connect(self.db, timeout=4)) as con:
+            con.row_factory = sqlite3.Row
+            quality_fallback="r.quality," if self._legacy_quality_column else ""
+            query=("SELECT r.filename,r.created,CASE WHEN r.mode='clone' AND r.voice_key LIKE 'clone:%' "
+                   "THEN 'library' ELSE r.mode END AS mode,r.voice_key,r.voice_label,r.seconds,r.reference_path,r.denoise,"
+                   f"COALESCE(s.quality,{quality_fallback}?) AS quality FROM renders r "
+                   "LEFT JOIN render_settings s ON s.filename=r.filename "
+                   "ORDER BY r.created DESC, r.rowid DESC"+clause)
+            return [dict(r) for r in con.execute(query,(DEFAULT_QUALITY,))]
+
+    def last(self):
+        rows = self._rows(" LIMIT 1")
+        return rows[0] if rows else None
+
+    def list(self):
+        tracked = {r["filename"]: r for r in self._rows()}
+        for p in self.wav.iterdir():
+            if p.suffix.lower() != ".wav" or p.name.startswith(".render-") or p.name in tracked:
+                continue
+            try:
+                if self.path(p.name) is None or not p.is_file():
+                    continue
+                with wave.open(str(p), "rb") as w:
+                    seconds = w.getnframes() / w.getframerate()
+                tracked[p.name] = dict(filename=p.name, created=datetime.fromtimestamp(
+                    p.stat().st_mtime).isoformat(timespec="seconds"), mode="legacy",
+                    voice_label="Giọng không rõ", seconds=seconds)
+            except (OSError, wave.Error, EOFError, ZeroDivisionError):
+                continue
+        return sorted(tracked.values(), key=lambda r: (r["created"], r["filename"]), reverse=True)
+
+
+def reference_info(file):
+    import soundfile as sf
+    try:
+        if not file.is_file() or file.stat().st_size > 20 * 1024 * 1024:
+            raise ValueError("File mẫu không tồn tại hoặc vượt 20 MB.")
+        with sf.SoundFile(str(file)) as src:
+            seconds = len(src) / src.samplerate
+            if seconds < 3 or seconds > 8.1:
+                raise ValueError("Mẫu giọng cần dài từ 3 đến 8 giây. Anh hãy cắt đoạn nói rõ nhất.")
+            data = src.read(dtype="float32", always_2d=True)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError("Không đọc được file mẫu. Hãy dùng một file WAV hoặc FLAC hợp lệ.") from exc
+    import numpy as np
+    if not len(data) or not np.isfinite(data).all() or float(abs(data).max()) < .008:
+        raise ValueError("Mẫu thu quá nhỏ hoặc không có tiếng nói.")
+    return seconds
+
+
+def render_audio(engine, torch, history, *, text, key=None, label, sample=None, denoise=True,
+                 quality=DEFAULT_QUALITY, library_key=None):
+    import numpy as np
+    text = text.strip()
+    if not 1 <= len(text) <= 6000:
+        raise ValueError("Nhập văn bản từ 1 đến 6.000 ký tự.")
+    if library_key and not sample:
+        raise ValueError("Giọng thư viện phải có mẫu đã lưu.")
+    if bool(sample) == bool(key):
+        raise ValueError("Hãy chọn đúng một giọng có sẵn hoặc một file mẫu.")
+    if sample:
+        sample = Path(sample).resolve()
+        reference_info(sample)
+    if torch is not None:
+        torch.cuda.synchronize()
+    started = time.perf_counter()
+    base, tag = child_base(key)
+    opts = dict(ref_audio=str(sample), denoise=denoise) if sample else dict(voice=base)
+    # Keep the SDK's watermark behavior; no cloud backend is used.
+    audio = engine.infer(text, **opts, **quality_options(quality))
+    audio = child_audio(audio, 48000, tag)
+    if torch is not None:
+        torch.cuda.synchronize()
+    if not len(audio) or not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < .001:
+        raise RuntimeError("Âm thanh xuất ra không hợp lệ.")
+    created = datetime.now()
+    name = f"VieNeu-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
+    path = history.path(name)
+    staging = history.wav / (".render-" + name)
+    try:
+        engine.save(audio, str(staging))
+        with wave.open(str(staging), "rb") as w:
+            if w.getframerate() != 48000 or not w.getnframes():
+                raise RuntimeError("File xuất không phải WAV 48 kHz hợp lệ.")
+            seconds = w.getnframes() / w.getframerate()
+        staging.replace(path)
+    finally:
+        staging.unlink(missing_ok=True)
+    row = dict(filename=name, created=created.isoformat(timespec="seconds"), mode="library" if library_key else "clone" if sample else "preset",
+               voice_key=library_key or key, voice_label=label, seconds=seconds,
+               reference_path=str(sample) if sample else None, denoise=int(denoise), quality=quality)
+    try:
+        history.add(row)
+    except (OSError, sqlite3.Error):
+        # Preserve the completed WAV; the folder list will still discover it.
+        row["history_warning"] = True
+    return row, time.perf_counter() - started
+
+
+
+def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=True,
+                   quality=DEFAULT_QUALITY):
+    import numpy as np
+    if bool(sample) == bool(key):
+        raise ValueError("Chọn giọng muốn nghe thử.")
+    base, tag = child_base(key)
+    if sample:
+        sample = Path(sample)
+        reference_info(sample)
+        signature = hashlib.sha256(sample.read_bytes()).hexdigest()
+        opts = dict(ref_audio=str(sample), denoise=denoise)
+    else:
+        signature = str(key)
+        opts = dict(voice=base)
+    params = quality_options(quality)
+    token = hashlib.sha256(("v3turbo-preview-v2:" + signature + ":" +
+                            str(denoise) + ":" + quality).encode()).hexdigest()[:24]
+    folder = Path(directory) / "voice-previews"
+    folder.mkdir(exist_ok=True)
+    path = folder / (token + ".wav")
+    if path.is_file():
+        try:
+            with wave.open(str(path), "rb") as w:
+                if w.getnframes() and w.getframerate() == 48000:
+                    return path
+        except (OSError, EOFError, wave.Error):
+            pass
+    if torch is not None:
+        torch.cuda.synchronize()
+    audio = engine.infer(PREVIEW_TEXT, **opts, **params)
+    audio = child_audio(audio, 48000, tag)
+    if torch is not None:
+        torch.cuda.synchronize()
+    if not len(audio) or not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < .001:
+        raise RuntimeError("Bản nghe thử không hợp lệ.")
+    staging = folder / (".render-" + uuid.uuid4().hex + ".wav")
+    try:
+        engine.save(audio, str(staging))
+        with wave.open(str(staging), "rb") as w:
+            if w.getframerate() != 48000 or not w.getnframes():
+                raise RuntimeError("Bản nghe thử không phải WAV 48 kHz.")
+        staging.replace(path)
+    finally:
+        staging.unlink(missing_ok=True)
+    return path

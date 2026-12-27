@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/
+model-cache/
+WAV/
+voice-library/
+voice-previews/
+*.sqlite3
+*.log
+.env*
+installer/payload.zip
+dist/

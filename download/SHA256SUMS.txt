@@ -1,0 +1,2 @@
+fea496db760446fb3cf6e91fc2dd5a3924140ccea0727eea4c318f2e5e53178e  SoftViet-Studio-2.4.0.zip
+28f96105c61273ce1207e925abd0f618bdc6e761172216bff6e094a95c20206f  SoftViet-Studio-Setup-2.4.0.exe

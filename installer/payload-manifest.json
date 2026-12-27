@@ -1,0 +1,67 @@
+[
+  {
+    "path": "HUONG-DAN.txt",
+    "bytes": 3813,
+    "sha256": "83d75c158cb5d7a9a3004975f7be853e6f259c0058c20da6d568068caa7141b9"
+  },
+  {
+    "path": "vieneu_studio.py",
+    "bytes": 49171,
+    "sha256": "65fa74ed41b4d54732985b11e50b1c7f3e6c6384d94d694f862709da5dd9e033"
+  },
+  {
+    "path": "vieneu_studio_core.py",
+    "bytes": 16490,
+    "sha256": "1b56a24b3c25cd6a549a86c6258f4ed70a415bb07e326ea8c6137e34c7a4272e"
+  },
+  {
+    "path": "vieneu_voice_library.py",
+    "bytes": 8246,
+    "sha256": "30d53d2f74d7150d1ad0a0fe3e9e67a609d4b5f9ff8ccf7fd98aede45e671c8d"
+  },
+  {
+    "path": "vieneu_studio_backend.py",
+    "bytes": 7710,
+    "sha256": "9f3081d6c8d55f8b15dbc25c1634e9712b443f52adc770b594e1d34a8df49af9"
+  },
+  {
+    "path": "kokoro_engine.py",
+    "bytes": 13612,
+    "sha256": "600f3ab717768842ce0a2baaffdeed1cc328ecf5e5cea2c89c8cecd761c4c94b"
+  },
+  {
+    "path": "licenses/Kokoro-LICENSE.txt",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "licenses/Sherpa-ONNX-LICENSE.txt",
+    "bytes": 11560,
+    "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+  },
+  {
+    "path": "licenses/Kokoro-NOTICE.txt",
+    "bytes": 796,
+    "sha256": "c33503431b67b73c262b7f655fe1d0c81147aa73a98e5f96c86ffd2b79a8be22"
+  },
+  {
+    "path": "licenses/VieNeu-LICENSE.txt",
+    "bytes": 11357,
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  {
+    "path": "licenses/VieNeu-NOTICE.txt",
+    "bytes": 171,
+    "sha256": "4c0d69be0767f7b813293d99c429798086fee427eb9bc90cba70bbb65d1e02d3"
+  },
+  {
+    "path": "studio-assets/softviet-logo.png",
+    "bytes": 37487,
+    "sha256": "6cf990aadb5a72bbfe9de7eb69c5702490bae331d88065be818cd92c1f357d30"
+  },
+  {
+    "path": "studio-assets/softviet.ico",
+    "bytes": 95423,
+    "sha256": "789ac81b09d745c8f5ec7dd82d842ebbc8fedf38c267448373b35cf9dbf39159"
+  }
+]
