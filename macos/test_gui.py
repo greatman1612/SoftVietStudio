@@ -15,6 +15,7 @@ def adapted(name):
 if target=="test_storage.py":
     fixture=types.ModuleType("test_gui_25")
     fixture.__file__=str(repo/"tests"/"test_gui_25.py")
+    fixture.app=app
     sys.modules[fixture.__name__]=fixture
     exec(compile(adapted("test_gui_25.py"),fixture.__file__,"exec"),fixture.__dict__)
 exec(compile(adapted(target),target+"_macos","exec"),globals())
