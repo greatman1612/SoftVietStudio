@@ -1,6 +1,7 @@
 from pathlib import Path
 import json, urllib.request, urllib.parse, concurrent.futures
 from packaging.utils import parse_wheel_filename
+from packaging.requirements import Requirement
 from packaging.tags import cpython_tags,compatible_tags,mac_platforms
 root=Path(__file__).resolve().parents[1]
 lock=root/'payload/app/requirements-cpu.lock.txt'
@@ -12,7 +13,7 @@ for row in lock.read_text(encoding="utf-8-sig").splitlines():
     _,version,_,_=parse_wheel_filename(urllib.parse.unquote(url.rsplit("/",1)[1]))
     entries.append((name,str(version)))
 base_versions=dict(entries)
-entries.extend([("sherpa-onnx","2.0.4"),("sherpa-onnx-core","2.0.4"),("numba","0.62.1"),("llvmlite","0.45.1"),("numpy","2.3.5"),("onnxruntime","1.23.2"),("coloredlogs","15.0.1"),("humanfriendly","10.0"),("sympy","1.14.0"),("mpmath","1.3.0")])
+entries.extend([("sherpa-onnx","2.0.4"),("sherpa-onnx-core","2.0.4"),("numba","0.62.1"),("llvmlite","0.45.1"),("numpy","2.3.5"),("onnxruntime","1.23.2"),("coloredlogs","15.0.1"),("humanfriendly","10.0"),("sympy","1.14.0"),("mpmath","1.3.0"),("hf-xet","1.8.2")])
 def fetch(pair):
     n,v=pair
     u=f"https://pypi.org/pypi/{n}/{v}/json"
@@ -36,7 +37,7 @@ def choose(meta,arch,major):
 overrides={"numba":"0.62.1","llvmlite":"0.45.1","numpy":"2.3.5","onnxruntime":"1.23.2"}
 extras={"coloredlogs","humanfriendly","sympy","mpmath"}
 base=dict(base_versions)
-base.update({"sherpa-onnx":"2.0.4","sherpa-onnx-core":"2.0.4"})
+base.update({"sherpa-onnx":"2.0.4","sherpa-onnx-core":"2.0.4","hf-xet":"1.8.2"})
 wheels={}
 for arch in ("arm64","x86_64"):
     versions=dict(base)
@@ -44,6 +45,17 @@ for arch in ("arm64","x86_64"):
         versions.update(overrides)
         versions.update({n:v for n,v in entries if n in extras})
     major=14
+    env={"sys_platform":"darwin","platform_system":"Darwin","os_name":"posix","platform_machine":arch,"python_version":"3.13","python_full_version":"3.13.18","extra":""}
+    unmet=[]
+    for n,v in versions.items():
+        meta=next(m for m in allmeta if m[0]==n and m[1]==v)
+        for req in meta[3] or []:
+            rr=Requirement(req)
+            if rr.marker and not rr.marker.evaluate(env):continue
+            k=rr.name.lower().replace("_","-")
+            if k not in versions or (rr.specifier and not rr.specifier.contains(versions[k],prereleases=True)):
+                unmet.append((n,req,versions.get(k)))
+    if unmet: print("UNMET",arch,unmet,flush=True)
     rows=[]
     wheels[arch]=[]
     for n,v in sorted(versions.items()):
