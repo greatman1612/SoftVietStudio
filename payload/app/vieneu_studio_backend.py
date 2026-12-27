@@ -452,7 +452,7 @@ def smoke(device: str, *, clone: bool, prepare: bool = False):
 
 
 def main(run):
-    args = argparse.ArgumentParser(description="Soft Việt Digital – Soft Việt Studio 2.5.2")
+    args = argparse.ArgumentParser(description="Soft Việt Digital – Soft Việt Studio 2.5.3")
     args.add_argument("--device", choices=DEVICE_MODES, default=os.environ.get("VIENEU_DEVICE", "auto"))
     group = args.add_mutually_exclusive_group()
     group.add_argument("--prepare", action="store_true", help="Tải hoặc sửa model đã ghim và kiểm tra tạo/clone giọng (cần Internet)")

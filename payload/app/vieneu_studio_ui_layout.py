@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
 from vieneu_studio_core import CHILD_STYLE, QUALITY_OPTIONS, MAX_JOB_CHARS
@@ -50,6 +50,9 @@ class StudioLayoutMixin:
                         padding=(14, 8), font=("Segoe UI", 10, "bold"))
         style.map("Primary.TButton", background=[("disabled", "#708599"), ("active", "#084571")],
                   foreground=[("disabled", "#ffffff"), ("!disabled", "#ffffff")])
+        style.configure("Audio.Horizontal.TProgressbar", troughcolor="#dce7ed", background="#25845d", lightcolor="#25845d", darkcolor="#25845d", thickness=13)
+        style.configure("AudioPercent.TLabel", background="#ffffff", foreground="#17613b", font=("Segoe UI", 18, "bold"))
+        style.configure("AudioState.TLabel", background="#ffffff", foreground="#183445", font=("Segoe UI", 10, "bold"))
         style.configure("TNotebook.Tab", padding=(16, 8))
         style.configure("Treeview", rowheight=30)
         style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"))
@@ -67,7 +70,7 @@ class StudioLayoutMixin:
         heading = ttk.Frame(head)
         heading.pack(side="left", fill="x", expand=True)
         ttk.Label(heading, text="Soft Việt Studio", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(heading, text=f"SOFT VIỆT DIGITAL   ·   Voice AI Studio {STUDIO_VERSION}", style="Brand.TLabel").pack(anchor="w", pady=(1,0))
+        ttk.Label(heading, text=f"SOFT VIỆT DIGITAL   ·   Voice AI Studio {STUDIO_VERSION} · Audio Progress", style="Brand.TLabel").pack(anchor="w", pady=(1,0))
         self.engine_label = tk.StringVar(value="VieNeu V3 Turbo · Kokoro · Offline")
         ttk.Label(heading, textvariable=self.engine_label).pack(anchor="w", pady=(1,0))
         links=ttk.Frame(head)
@@ -86,6 +89,41 @@ class StudioLayoutMixin:
         nb.add(create, text="Tạo giọng đọc")
         nb.add(library, text="Thư viện giọng")
         nb.add(history, text="Lịch sử WAV")
+        storage = ttk.Frame(nb, padding=22)
+        nb.add(storage, text="Lưu trữ & xuất")
+        self.storage_dir = tk.StringVar(value=str(self.history.wav))
+        options = {"wav": "Chỉ WAV", "text": "WAV + nội dung (.txt)",
+                   "full": "Đầy đủ: WAV + nội dung + thông tin (.json)"}
+        self.storage_mode = tk.StringVar(value=options[self.history.output_mode])
+        ttk.Label(storage, text="Cấu hình lưu trữ", style="Title.TLabel").pack(anchor="w", pady=(0,14))
+        ttk.Label(storage, text="Thư mục đầu ra — các bản ghi cũ giữ nguyên.").pack(anchor="w")
+        path_row = ttk.Frame(storage)
+        path_row.pack(fill="x", pady=(6,12))
+        ttk.Entry(path_row, textvariable=self.storage_dir).pack(side="left", fill="x", expand=True)
+        def pick_directory():
+            path = filedialog.askdirectory(parent=r, initialdir=self.storage_dir.get(), mustexist=False)
+            if path:
+                self.storage_dir.set(path)
+        ttk.Button(path_row, text="Chọn thư mục…", command=pick_directory).pack(side="left", padx=8)
+        ttk.Label(storage, text="Chế độ xuất dữ liệu").pack(anchor="w")
+        ttk.Combobox(storage, textvariable=self.storage_mode, state="readonly",
+                     values=tuple(options.values()), width=50).pack(anchor="w", pady=(6,12))
+        ttk.Label(storage, text="Chỉ WAV là chế độ gọn nhất. Đầy đủ lưu nội dung và thông tin giọng, tốc độ, thời lượng.\n"
+                  "File nghe thử và file tạm mới nằm trong thư mục đã cấu hình; lịch sử và thư viện giọng không bị xóa.",
+                  wraplength=680).pack(anchor="w", pady=(0,12))
+        def save_storage():
+            if self.busy:
+                messagebox.showwarning("Lưu trữ", "Hãy đợi tác vụ hiện tại hoàn tất.", parent=r)
+                return
+            try:
+                mode = next(k for k,v in options.items() if v == self.storage_mode.get())
+                self.history.configure_storage(self.storage_dir.get(), mode)
+                self.storage_dir.set(str(self.history.wav))
+                self.refresh_history()
+                self.status.set("Đã lưu cấu hình. Bản ghi mới sẽ xuất vào thư mục đã chọn.")
+            except (OSError, ValueError, StopIteration) as exc:
+                messagebox.showerror("Lưu trữ", "Không thể lưu cấu hình: " + str(exc), parent=r)
+        ttk.Button(storage, text="Lưu cấu hình", style="Primary.TButton", command=save_storage).pack(anchor="w")
         create.columnconfigure(1, weight=1)
         create.rowconfigure(0, weight=1)
         left = ttk.Frame(create, padding=12, style="Card.TFrame", width=342)
@@ -190,12 +228,6 @@ class StudioLayoutMixin:
         self.play_last_btn = ttk.Button(bar, text="Nghe gần nhất", command=lambda: self.play(self.latest))
         self.play_last_btn.pack(side="left", padx=(6,0))
         ttk.Button(bar, text="Dừng nghe", command=self.stop).pack(side="left", padx=(6,0))
-        progress_row=ttk.Frame(right,style="Card.TFrame")
-        progress_row.pack(fill="x",pady=(6,0))
-        self.cancel_btn=ttk.Button(progress_row,text="Hủy tạo",command=self.cancel_render,state="disabled")
-        self.cancel_btn.pack(side="right",padx=(6,0))
-        self.render_progress=ttk.Progressbar(progress_row,mode="determinate",maximum=1,value=0)
-        self.render_progress.pack(side="left",fill="x",expand=True)
         ttk.Label(right, textvariable=self.last_label, style="Card.TLabel", wraplength=450).pack(anchor="w", pady=(6,0))
         top = ttk.Frame(library)
         top.pack(fill="x", pady=(0,8))
@@ -246,14 +278,25 @@ class StudioLayoutMixin:
         ttk.Button(line,text="Nghe bản đã chọn",command=lambda: self.play(self.selected())).pack(side="left")
         ttk.Button(line,text="Dừng nghe",command=self.stop).pack(side="left",padx=5)
         ttk.Button(line,text="Mở file đã chọn",command=self.open_selected).pack(side="left",padx=5)
-        ttk.Button(line,text="Mở thư mục WAV",command=lambda: os.startfile(str(self.history.wav))).pack(side="right")
+        ttk.Button(line,text="Mở thư mục WAV",command=self.open_output_directory).pack(side="right")
         for var in (self.history_search,self.history_kind):
 
             var.trace_add("write",lambda *_: self.refresh_history())
+        # Global job panel stays visible while browsing History, Library or Storage.
+        progress_card=ttk.Frame(c,padding=(12,7),style="Card.TFrame")
+        progress_card.pack(side="bottom",fill="x",pady=(5,0),before=nb)
+        progress_card.columnconfigure(1,weight=1)
+        ttk.Label(progress_card,textvariable=self.render_percent,style="AudioPercent.TLabel",width=5,anchor="center").grid(row=0,column=0,rowspan=2,sticky="ns",padx=(0,8))
+        ttk.Label(progress_card,textvariable=self.render_detail,style="AudioState.TLabel",wraplength=590).grid(row=0,column=1,sticky="w")
+        self.render_progress=ttk.Progressbar(progress_card,mode="determinate",maximum=1,value=0,style="Audio.Horizontal.TProgressbar")
+        self.render_progress.grid(row=1,column=1,sticky="ew",pady=(4,0))
+        ttk.Label(progress_card,textvariable=self.render_time,style="Card.TLabel",font=("Segoe UI",9)).grid(row=2,column=1,sticky="w",pady=(3,0))
+        self.cancel_btn=ttk.Button(progress_card,text="Hủy tạo",command=self.cancel_render,state="disabled")
+        self.cancel_btn.grid(row=0,column=2,rowspan=3,sticky="e",padx=(12,0))
         foot = ttk.Frame(c)
         foot.pack(side="bottom", fill="x", pady=(9,0), before=nb)
         ttk.Label(foot, textvariable=self.status, wraplength=715).pack(side="left", fill="x", expand=True)
-        ttk.Button(foot, text="Mở thư mục WAV", command=lambda: os.startfile(str(self.history.wav))).pack(side="right")
+        ttk.Button(foot, text="Mở thư mục WAV", command=self.open_output_directory).pack(side="right")
         r.protocol("WM_DELETE_WINDOW", self.close)
         r.bind("<Control-Return>", lambda _event: self.render())
         self.switch_mode()

@@ -39,6 +39,12 @@ class Studio(StudioLayoutMixin, StudioCatalogMixin, StudioHistoryMixin, StudioSy
         self.last_mode = PRESET
         self.busy = "load"
         self.render_cancel = threading.Event()
+        self.render_started = None
+        self.render_done = self.render_total = 0
+        self.render_phase = "idle"
+        self.render_percent = tk.StringVar(value="0%")
+        self.render_detail = tk.StringVar(value="Chưa có tác vụ tạo audio")
+        self.render_time = tk.StringVar(value="Thời gian: 00:00  |  Còn lại: —")
         self.voices, self.custom_voices, self.voice_ids = [], [], []
         self.library_rows = {}
         self.active_voice = None

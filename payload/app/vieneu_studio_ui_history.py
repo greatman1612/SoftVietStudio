@@ -49,12 +49,18 @@ class StudioHistoryMixin:
         if path is not None:
             os.startfile(str(path))
 
+    def open_output_directory(self):
+        try:
+            os.startfile(str(self.history.wav))
+        except OSError:
+            self.status.set("Thư mục đầu ra không khả dụng. Kiểm tra ổ đĩa hoặc mục Lưu trữ & xuất.")
+
     def update_latest(self):
         if self.latest:
             self.last_label.set(f"Bản gần nhất: {self.latest['voice_label']} · {self.latest['seconds']:.1f} giây"
                                 + (f" · {format_speed(self.latest)}" if format_speed(self.latest) != "—" else ""))
         else:
-            self.last_label.set("Bản xuất mới sẽ tự lưu trong thư mục WAV.")
+            self.last_label.set("Bản xuất mới sẽ tự lưu trong thư mục đầu ra đã cấu hình.")
 
     def refresh_history(self):
         current = self.tree.selection()

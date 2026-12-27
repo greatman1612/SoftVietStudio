@@ -25,7 +25,7 @@ class MaintenanceFixtures(unittest.TestCase):
         data.mkdir()
         self.private=data/"user-history.wav"
         self.private.write_bytes(b"private fixture")
-        self.current=self.new("CURRENT1","2.5.2")
+        self.current=self.new("CURRENT1","2.5.3")
         self.previous=self.new("PREVIOUS")
         self.owner=self.new("KOKORO01")
         self.old=self.new("OLDTEST1")
@@ -76,13 +76,15 @@ class MaintenanceFixtures(unittest.TestCase):
 
     def test_mixed_release_ownership_preserves_rollback(self):
         newer_retired=self.new("RETIRE52","2.5.2")
-        unknown=self.new("UNKNOWN3","2.5.3")
+        retired3=self.new("RETIRE53","2.5.3")
+        unknown=self.new("UNKNOWN4","2.5.4")
         rows=self.rows()
         self.assertFalse(rows[self.current.name].eligible)
         self.assertFalse(rows[self.previous.name].eligible)
         self.assertFalse(rows[self.owner.name].eligible)
         self.assertTrue(rows[self.old.name].eligible)  # valid retired 2.5.1
         self.assertTrue(rows[newer_retired.name].eligible)
+        self.assertTrue(rows[retired3.name].eligible)
         self.assertFalse(rows[unknown.name].eligible)
         self.assertFalse(rows[self.legacy.name].eligible)
         self.ptr(self.root/"current",self.previous)  # user chooses retained 2.5.1

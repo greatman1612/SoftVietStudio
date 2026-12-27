@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.2
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.5.3
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.5.2 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.5.3 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS
@@ -65,3 +65,5 @@ Kokoro, thư mục dữ liệu cá nhân và các bản có runtime/model/nội 
 Không tự xóa thư mục không được bộ cài nhận diện; giữ lại log để hỗ trợ nếu có lỗi.
 Nếu model tải dở hay hỏng, mở lại bộ cài với Internet để phần chuẩn bị kiểm tra và phục hồi model đúng phiên bản. Sử dụng offline không tự tải lại.
 Trên macOS, tham khảo hướng dẫn bảo trì riêng đi cùng DMG; không tự xóa phiên bản cũ.
+
+TIẾN TRÌNH AUDIO: Theo dõi số đoạn, phần trăm, thời gian và ước tính còn lại ở dưới các tab. Chỉ 100% khi hoàn tất; có thể hủy trước bước ghi file. LƯU TRỮ & XUẤT: Chọn thư mục, WAV hoặc WAV kèm TXT/JSON; giữ lịch sử cũ.

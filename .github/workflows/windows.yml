@@ -64,7 +64,7 @@ jobs:
         run: |
           & .\installer\build.ps1
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
-          $exe = Get-Item .\dist\SoftViet-Studio-Setup-2.5.2.exe
+          $exe = Get-Item .\dist\SoftViet-Studio-Setup-2.5.3.exe
           $tmp = Join-Path $env:RUNNER_TEMP ('softviet-verify-' + [guid]::NewGuid().ToString('N'))
           $p = Start-Process -FilePath $exe.FullName -ArgumentList ('--self-test "' + $tmp + '"') -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer self-test failed: $($p.ExitCode)" }
@@ -77,11 +77,11 @@ jobs:
       - name: Publish CI installer artifact (unsigned; not a release)
         uses: actions/upload-artifact@v4
         with:
-          name: windows-2.5.2-ci-installer
+          name: windows-2.5.3-ci-installer
           path: |
-            dist/SoftViet-Studio-Setup-2.5.2.exe
-            dist/SoftViet-Studio-2.5.2.zip
-            dist/SHA256SUMS-Windows-2.5.2.txt
+            dist/SoftViet-Studio-Setup-2.5.3.exe
+            dist/SoftViet-Studio-2.5.3.zip
+            dist/SHA256SUMS-Windows-2.5.3.txt
           if-no-files-found: error
           retention-days: 7
 

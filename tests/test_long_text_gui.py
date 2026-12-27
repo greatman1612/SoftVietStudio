@@ -98,6 +98,64 @@ class LongTextGUI(TestCase):
         self.assertFalse(list(self.app.history.wav.glob(".render-*")))
         self.assertFalse(self.errors.called)
         self.assertEqual(str(self.app.generate.cget("state")),"normal")
+    def test_progress_is_global_measured_and_holds_100_until_export(self):
+        self.text("a"*7200)
+        original=self.engine.infer
+        third=threading.Event();resume=threading.Event()
+        saving=threading.Event();allow_save=threading.Event()
+        actual_sidecars=self.app.history.write_export_sidecars
+        def infer(text,**options):
+            if len(self.engine.calls)==2:
+                third.set()
+                if not resume.wait(10):raise RuntimeError("test timeout")
+            time.sleep(.15)
+            return original(text,**options)
+        def sidecars(*args):
+            saving.set()
+            if not allow_save.wait(10):raise RuntimeError("test timeout")
+            return actual_sidecars(*args)
+        self.addCleanup(resume.set);self.addCleanup(allow_save.set)
+        with patch.object(self.engine,"infer",side_effect=infer),patch.object(self.app.history,"write_export_sidecars",side_effect=sidecars):
+            self.app.render()
+            try:
+                self.wait_until(lambda:third.is_set() and self.app.render_done==2)
+                self.assertEqual(self.app.render_total,4)
+                self.assertEqual(self.app.render_percent.get(),"47%")
+                self.assertAlmostEqual(float(self.app.render_progress.cget("value")),.47)
+                self.assertIn("3/4",self.app.render_detail.get())
+                self.assertIn("Còn lại: ~",self.app.render_time.get())
+                self.app.tabs.select(self.app.library_tab);self.root.update()
+                self.assertNotEqual(self.app.render_progress.winfo_parent(),str(self.app.create_tab))
+                self.assertEqual(self.app.busy,"render")
+                resume.set()
+                self.wait_until(lambda:saving.is_set() and self.app.render_phase=="history")
+                self.assertEqual(self.app.render_percent.get(),"99%")
+                self.assertEqual(str(self.app.cancel_btn.cget("state")),"disabled")
+                self.assertEqual(self.app.busy,"render")
+                allow_save.set();self.wait_idle()
+                self.assertEqual(self.app.render_percent.get(),"100%")
+                self.assertIn("4/4",self.app.render_detail.get())
+                self.assertEqual(self.app.render_started,None)
+                self.assertIn("Còn lại: 00:00",self.app.render_time.get())
+                self.assertTrue(self.app.history.path(self.app.latest["filename"]).is_file())
+                self.assertFalse(self.errors.called)
+            finally:
+                resume.set();allow_save.set()
+
+    def test_failed_partial_job_does_not_show_success(self):
+        self.text("a"*7200)
+        original=self.engine.infer
+        def infer(text,**opts):
+            if self.engine.calls:raise RuntimeError("fixture failure")
+            return original(text,**opts)
+        with patch.object(self.engine,"infer",side_effect=infer):
+            self.app.render();self.wait_idle()
+        self.assertEqual(self.app.render_percent.get(),"23%")
+        self.assertEqual(self.app.render_phase,"error")
+        self.assertIn("thất bại",self.app.render_detail.get())
+        self.assertFalse(self.app.history.list())
+        self.assertTrue(self.errors.called)
+
     def test_english_long_job_uses_same_worker_voice_speed(self):
         self.app.mode.set(ENGLISH);self.app.switch_mode()
         self.text("a"*8500);self.app.speed.set(".75")

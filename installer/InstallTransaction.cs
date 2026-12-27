@@ -11,7 +11,7 @@ namespace SoftVietSetup {
   internal InstallLayout(string root) {
    Root=Path.GetFullPath(root); Versions=Path.Combine(Root,"versions");
    GuardDirectory(Versions);
-   Id="2.5.2-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
+   Id="2.5.3-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,12);
    Release=Path.Combine(Versions,Id); Directory.CreateDirectory(Release);
    File.WriteAllText(Path.Combine(Release,".setup-candidate"),Id,new UTF8Encoding(false));
    App=Path.Combine(Release,"app"); Data=Path.Combine(Root,"data"); GuardDirectory(Data);

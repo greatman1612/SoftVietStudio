@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 import sqlite3
+import json
 import os
 import re
 import shutil
@@ -213,11 +214,26 @@ def quality_options(quality):
     return dict(QUALITY_OPTIONS[quality])
 
 
+EXPORT_MODES = ("wav", "text", "full")
+
+
 class History:
     def __init__(self, root):
         self.root = Path(root)
-        self.wav = self.root / "WAV"
-        self.wav.mkdir(parents=True, exist_ok=True)
+        self.default_wav = self.root / "WAV"
+        self.default_wav.mkdir(parents=True, exist_ok=True)
+        self.storage_file = self.root / "studio-storage.json"
+        self.wav = self.default_wav
+        self.output_mode = "wav"
+        try:
+            cfg = json.loads(self.storage_file.read_text(encoding="utf-8"))
+            directory = cfg.get("output_directory")
+            mode = cfg.get("output_mode", "wav")
+            if isinstance(directory, str) and Path(directory).is_absolute() and mode in EXPORT_MODES:
+                self.wav = Path(directory)
+                self.output_mode = mode
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
         self.db = self.root / "studio-history.sqlite3"
         with closing(sqlite3.connect(self.db, timeout=4)) as con, con:
             con.execute("BEGIN IMMEDIATE")
@@ -243,9 +259,85 @@ class History:
                             continue
                         con.execute("UPDATE render_settings SET speed=? WHERE filename=?", (old_speed, filename))
             self._legacy_quality_column = any(r[1]=="quality" for r in con.execute("PRAGMA table_info(renders)"))
+            con.execute("""CREATE TABLE IF NOT EXISTS render_locations (
+                filename TEXT PRIMARY KEY, directory TEXT NOT NULL
+            )""")
+
+    def configure_storage(self, directory, mode):
+        if mode not in EXPORT_MODES:
+            raise ValueError("Invalid export mode.")
+        folder = Path(directory).expanduser()
+        if not folder.is_absolute():
+            raise ValueError("Choose an absolute output directory.")
+        folder = folder.resolve()
+        folder.mkdir(parents=True, exist_ok=True)
+        # Verify writable without touching user files.
+        with tempfile.NamedTemporaryFile(prefix=".sv-write-", dir=folder):
+            pass
+        temp = self.storage_file.with_name(".studio-storage-" + uuid.uuid4().hex + ".json")
+        try:
+            with temp.open("x", encoding="utf-8") as f:
+                json.dump({"output_directory": str(folder), "output_mode": mode}, f, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            temp.replace(self.storage_file)
+        finally:
+            temp.unlink(missing_ok=True)
+        self.wav, self.output_mode = folder, mode
+
+    @property
+    def preview_dir(self):
+        if self.wav.resolve() == self.default_wav.resolve():
+            return self.root / "voice-previews"
+        return self.wav / ".voice-previews"
+
+    @staticmethod
+    def _candidate(folder, name):
+        if not isinstance(name, str) or not name or Path(name).name != name or Path(name).suffix.lower() != ".wav":
+            return None
+        candidate = folder / name
+        try:
+            return candidate if candidate.resolve().parent == folder.resolve() else None
+        except (OSError, ValueError):
+            return None
+
+    def render_path(self, name):
+        candidate = self._candidate(self.wav, name)
+        if candidate is None:
+            return None
+        # Do not silently recreate missing drive roots or fall back to system disk.
+        self.wav.mkdir(parents=True, exist_ok=True)
+        return candidate
+
+    def write_export_sidecars(self, path, content, row):
+        """WAV is always authoritative; sidecar failure is surfaced without removing it."""
+        if self.output_mode == "wav":
+            return
+        items = [(path.with_suffix(".txt"), content)]
+        if self.output_mode == "full":
+            metadata = {k: row.get(k) for k in ("filename", "created", "mode", "voice_key",
+                "voice_label", "seconds", "quality", "speed")}
+            metadata["export_mode"] = "full"
+            items.append((path.with_suffix(".json"), json.dumps(metadata, ensure_ascii=False, indent=2)))
+        for target, value in items:
+            # Do not overwrite similarly named user files.
+            created = False
+            try:
+                with target.open("x", encoding="utf-8", newline="") as f:
+                    created = True
+                    f.write(value)
+                    f.flush()
+                    os.fsync(f.fileno())
+            except (OSError, UnicodeError):
+                if created:
+                    try:
+                        target.unlink()
+                    except OSError:
+                        pass
+                row["export_warning"] = True
 
     def add(self, row):
-        if self.path(row["filename"]) is None:
+        if self._candidate(self.wav, row["filename"]) is None:
             raise ValueError("Tên file WAV không hợp lệ.")
         with closing(sqlite3.connect(self.db, timeout=4)) as con, con:
             stored=dict(row,mode="clone" if row.get("mode")=="library" else row["mode"])
@@ -255,15 +347,23 @@ class History:
                                  :reference_path,:denoise)""", stored)
             con.execute("INSERT INTO render_settings(filename,quality,speed) VALUES (?,?,?)",
                         (row["filename"],row.get("quality", DEFAULT_QUALITY),validate_speed(row.get("speed",1.0))))
+            con.execute("INSERT INTO render_locations(filename,directory) VALUES (?,?)",
+                        (row["filename"], str(self.wav.resolve())))
 
     def path(self, name):
-        candidate = self.wav / name
-        if not name or Path(name).name != name or candidate.suffix.lower() != ".wav":
+        if self._candidate(self.wav, name) is None:
             return None
-        try:
-            return candidate if candidate.resolve().parent == self.wav.resolve() else None
-        except OSError:
-            return None
+        with closing(sqlite3.connect(self.db, timeout=4)) as con:
+            stored = con.execute("SELECT directory FROM render_locations WHERE filename=?", (name,)).fetchone()
+            if stored:
+                return self._candidate(Path(stored[0]), name)
+            # Legacy DB rows always belonged to the original WAV folder.
+            if con.execute("SELECT 1 FROM renders WHERE filename=?", (name,)).fetchone():
+                return self._candidate(self.default_wav, name)
+        original = self._candidate(self.default_wav, name)
+        if original and original.is_file():
+            return original
+        return self._candidate(self.wav, name)
 
     def _rows(self, clause=""):
         with closing(sqlite3.connect(self.db, timeout=4)) as con:
@@ -282,7 +382,17 @@ class History:
 
     def list(self):
         tracked = {r["filename"]: r for r in self._rows()}
-        for p in self.wav.iterdir():
+        # Unavailable external disks must not hide existing tracked or legacy history.
+        # Custom folders may contain unrelated WAV files; only discover Studio outputs there.
+        def candidates():
+            for folder in dict.fromkeys((self.default_wav, self.wav)):
+                try:
+                    for p in folder.iterdir():
+                        if folder == self.default_wav or p.name.startswith(("VieNeu-", "Kokoro-")):
+                            yield p
+                except OSError:
+                    continue
+        for p in candidates():
             if p.suffix.lower() != ".wav" or p.name.startswith(".render-") or p.name in tracked:
                 continue
             try:
@@ -501,12 +611,12 @@ def _publish_wav(stage, destination):
         os.rename(stage,destination)
 
 
-def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=None,cancel=None):
+def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=None,stage=None,cancel=None):
     """Create one WAV from bounded inference chunks, with no partial public file.
 
     write_chunk(text, path) must synchronously produce a mono PCM16 file at
     the specified native sample rate. The job owns one private temp directory.
-    progress(completed,total) is optional and always invoked from the worker.
+    progress(completed,total) and stage(name) are optional worker callbacks.
     cancel() is cooperative: checked before/after inference and publication.
     """
     folder=Path(folder);destination=Path(destination)
@@ -529,7 +639,9 @@ def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=Non
             _check_cancel(cancel);write_chunk(chunks[0].text,part);_check_cancel(cancel)
             frames,_,_=_inspect_pcm(part,rate)
             if progress: progress(1,1)
-            _check_cancel(cancel);_publish_wav(part,destination)
+            _check_cancel(cancel)
+            if stage:stage("publish")
+            _publish_wav(part,destination)
             return frames/rate
         written=0;previous_tail=0
         with wave.open(str(whole),"wb") as writer:
@@ -556,12 +668,14 @@ def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=Non
         with wave.open(str(whole),"rb") as check:
             if check.getnframes()!=written or check.getframerate()!=rate:
                 raise RuntimeError("Không thể kiểm tra WAV đã ghép.")
-        _check_cancel(cancel);_publish_wav(whole,destination)
+        _check_cancel(cancel)
+        if stage:stage("publish")
+        _publish_wav(whole,destination)
         return written/rate
 
 
 def render_audio(engine, torch, history, *, text, key=None, label, sample=None, denoise=True,
-                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0, progress=None, cancel=None):
+                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0, progress=None, stage=None, cancel=None):
     import numpy as np
     speed = validate_speed(speed)
     validate_job_text(text)
@@ -595,10 +709,11 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
         engine.save(audio,str(path))
     created = datetime.now()
     name = f"VieNeu-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
-    path = history.path(name)
+    path = history.render_path(name)
     if path is None: raise ValueError("Tên file WAV không hợp lệ.")
     seconds=render_job_wav(history.wav,path,text=text,rate=48000,speed=speed,
-                           write_chunk=write_chunk,progress=progress,cancel=cancel)
+                           write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
+    if stage:stage("history")
     row = dict(filename=name, created=created.isoformat(timespec="seconds"), mode="library" if library_key else "clone" if sample else "preset",
                voice_key=library_key or key, voice_label=label, seconds=seconds,
                reference_path=str(sample) if sample else None, denoise=int(denoise), quality=quality, speed=speed)
@@ -607,12 +722,13 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
     except (OSError, sqlite3.Error):
         # Preserve the completed WAV; the folder list will still discover it.
         row["history_warning"] = True
+    history.write_export_sidecars(path, text, row)
     return row, time.perf_counter() - started
 
 
 
 def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=True,
-                   quality=DEFAULT_QUALITY, speed=1.0):
+                   quality=DEFAULT_QUALITY, speed=1.0, cache_dir=None):
     import numpy as np
     speed = validate_speed(speed)
     if bool(sample) == bool(key):
@@ -629,8 +745,8 @@ def render_preview(engine, torch, directory, *, key=None, sample=None, denoise=T
     params = quality_options(quality)
     token = hashlib.sha256(("v3turbo-preview-v3:" + signature + ":" +
                             str(denoise) + ":" + quality + ":" + format(speed,".6f")).encode()).hexdigest()[:24]
-    folder = Path(directory) / "voice-previews"
-    folder.mkdir(exist_ok=True)
+    folder = Path(cache_dir) if cache_dir else Path(directory) / "voice-previews"
+    folder.mkdir(parents=True, exist_ok=True)
     path = folder / (token + ".wav")
     if path.is_file():
         try:

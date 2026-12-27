@@ -1,18 +1,18 @@
 [
   {
     "path": "HUONG-DAN.txt",
-    "bytes": 5914,
-    "sha256": "18397388affa4012b54702057ea02271c7a6c63e544f8791cc1a5a096f2c7c6f"
+    "bytes": 6200,
+    "sha256": "d67a9b90670ff9d27a7f91f7879e0412e84e550e017a1b4fb15d304fbd8aeaba"
   },
   {
     "path": "vieneu_studio.py",
-    "bytes": 3884,
-    "sha256": "6e67ec239f74c9d1070b0700313068649b906aa5ddc86e2ea4bcff8f1825b4be"
+    "bytes": 4235,
+    "sha256": "ac26132d881bc862d406a46b03ba7a9d6f8147962bf8b163d2ce2b21231647c2"
   },
   {
     "path": "vieneu_studio_core.py",
-    "bytes": 31150,
-    "sha256": "e3aebe9589d39ca6ff2df8f9c6ffc9f6ff01f82b2e9eca125de18b7d9f17e4f0"
+    "bytes": 36614,
+    "sha256": "d6837bc406929ded3f1f64d4ca64cbf8c739f6dd2e10b6591cc3f9f7e659072a"
   },
   {
     "path": "vieneu_voice_library.py",
@@ -22,22 +22,22 @@
   {
     "path": "vieneu_studio_backend.py",
     "bytes": 23349,
-    "sha256": "4d81c14fd611eb63fd23aef6300125e5dd547619789f1f1460f7cdf44c62d03e"
+    "sha256": "c7d27a6f17ec39fb08270583adf4e6c0c8cdc105a348abf127edf68677d15226"
   },
   {
     "path": "kokoro_engine.py",
-    "bytes": 25115,
-    "sha256": "f7f58188f781491593e6be308d9ef651941b09fa3c0989977b81259210d23470"
+    "bytes": 25294,
+    "sha256": "33a39d03209ed9311b4c75b58ddc83b8ed3520ffba2f6645d9ba95d7ac996839"
   },
   {
     "path": "vieneu_studio_ui_common.py",
     "bytes": 333,
-    "sha256": "c5a407ecabf81553d1958e47dde4a8399952c5f8d77b4821066cf1cdbf060a07"
+    "sha256": "15cb53d5d7b41ba8a051b41690dabe2759697cd8b4f6852212993c60dfde863e"
   },
   {
     "path": "vieneu_studio_ui_layout.py",
-    "bytes": 20343,
-    "sha256": "fe7313a848182003ffb16e959c19d1b2a70c17e859965a59cd2dc253b831e19b"
+    "bytes": 24103,
+    "sha256": "d2e59b88f74da3ba0361873f88c0ea4da7d376072f9336fb3faeb2f4e0a0ec87"
   },
   {
     "path": "vieneu_studio_ui_catalog.py",
@@ -46,13 +46,13 @@
   },
   {
     "path": "vieneu_studio_ui_history.py",
-    "bytes": 3194,
-    "sha256": "f27a16112cd32cfd7b7bf81902d37a607dfd90d9a4f1aea6c7d3552030765c52"
+    "bytes": 3474,
+    "sha256": "2eef2600aea5c84ff97d08d2d07a14fb4fe4fa47b5c7fcf265ef40cdd1c97a9f"
   },
   {
     "path": "vieneu_studio_ui_synthesis.py",
-    "bytes": 14423,
-    "sha256": "63d5fcc716a742797ca757df520eba061f8468e118749c89bbbca01e9c41db97"
+    "bytes": 18738,
+    "sha256": "92e3dc3fc431d2e8aafd5404d4cb5827267d50c8006f24e9184f08770c7288fd"
   },
   {
     "path": "requirements-cpu.lock.txt",
