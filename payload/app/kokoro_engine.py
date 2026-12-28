@@ -485,10 +485,10 @@ def preview(data, key, speed, *, cache_dir=None):
     return path
 
 
-def render(data, history, text, key, label, speed, *, progress=None, stage=None, cancel=None):
+def render(data, history, text, key, label, speed, *, progress=None, stage=None, cancel=None, file_mode=False, audio_format="wav"):
     from vieneu_studio_core import render_job_wav, validate_job_text, validate_speed
     speed=validate_speed(speed)
-    validate_job_text(text)
+    if not file_mode: validate_job_text(text)
     short_key=key.removeprefix("kokoro:")
     if short_key not in VOICE_IDS and short_key not in CHILD_IDS:
         raise ValueError("Chọn giọng tiếng Anh hợp lệ.")
@@ -496,7 +496,7 @@ def render(data, history, text, key, label, speed, *, progress=None, stage=None,
         raise ValueError("Kokoro chưa được cài đặt; dùng bộ cài hoặc --prepare-english.")
     started=time.perf_counter()
     created=datetime.now()
-    name=f"Kokoro-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
+    name=f"Kokoro-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.{audio_format if file_mode else 'wav'}"
     path=history.render_path(name)
     if path is None: raise ValueError("Tên file WAV không hợp lệ.")
     # Keep the persistent protocol bounded at its existing limit. Each chunk
@@ -504,14 +504,20 @@ def render(data, history, text, key, label, speed, *, progress=None, stage=None,
     # No individual segment is exposed in history or the public WAV folder.
     def write_chunk(content,segment):
         synthesize(data,segment,content,key,speed)
-    seconds=render_job_wav(history.wav,path,text=text,rate=24000,speed=speed,
-                           write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
+    if file_mode:
+        from vieneu_long_file import render_file_job
+        seconds=render_file_job(history.wav,path,text=text,rate=24000,speed=speed,
+                                settings=dict(engine="kokoro-v1",key=key),write_chunk=write_chunk,
+                                progress=progress,stage=stage,cancel=cancel)
+    else:
+        seconds=render_job_wav(history.wav,path,text=text,rate=24000,speed=speed,
+                               write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
     if stage:stage("history")
     row=dict(filename=name,created=created.isoformat(timespec="seconds"),mode="english",voice_key=key,
              voice_label=label, seconds=seconds,reference_path=None,denoise=0,speed=float(speed),quality=f"Kokoro · {speed:.2f}x")
     try: history.add(row)
     except Exception: row["history_warning"]=True
-    history.write_export_sidecars(path, text, row)
+    if not file_mode: history.write_export_sidecars(path, text, row)
     return row,time.perf_counter()-started
 
 

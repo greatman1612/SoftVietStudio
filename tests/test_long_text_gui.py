@@ -63,6 +63,24 @@ class LongTextGUI(TestCase):
     def text(self,value):
         self.app.editor.delete("1.0","end");self.app.editor.insert("1.0",value)
         self.app.editor.edit_modified(True);self.app.count_text()
+    def test_txt_import_over_editor_limit_and_single_file(self):
+        path=Path(self.folder.name)/"long-script.txt"
+        path.write_text("x"*101000,encoding="utf8")
+        with patch("tkinter.filedialog.askopenfilename",return_value=str(path)):
+            self.app.pick_text_file()
+        self.assertEqual(len(self.app.file_text),101000)
+        self.assertEqual(self.app.file_format.get(),"FLAC")
+        self.assertEqual(str(self.app.editor.cget("state")),"disabled")
+        self.app.render();self.wait_idle()
+        self.assertFalse(self.errors.called)
+        rows=self.app.history.list()
+        self.assertEqual(len(rows),1)
+        self.assertTrue(rows[0]["filename"].endswith(".flac"))
+        self.assertEqual(float(self.app.render_progress.cget("value")),1.0)
+        self.app.clear_text_file()
+        self.assertIsNone(self.app.file_text)
+        self.assertEqual(str(self.app.editor.cget("state")),"normal")
+
     def test_limit_counter_and_long_vietnamese_success(self):
         self.text("a"*MAX_JOB_CHARS)
         self.assertEqual(self.app.counter.get(),"100.000 / 100.000 ký tự")

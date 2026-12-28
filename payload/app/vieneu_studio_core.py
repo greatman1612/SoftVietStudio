@@ -293,7 +293,7 @@ class History:
 
     @staticmethod
     def _candidate(folder, name):
-        if not isinstance(name, str) or not name or Path(name).name != name or Path(name).suffix.lower() != ".wav":
+        if not isinstance(name, str) or not name or Path(name).name != name or Path(name).suffix.lower() not in (".wav", ".flac"):
             return None
         candidate = folder / name
         try:
@@ -393,17 +393,20 @@ class History:
                 except OSError:
                     continue
         for p in candidates():
-            if p.suffix.lower() != ".wav" or p.name.startswith(".render-") or p.name in tracked:
+            if p.suffix.lower() not in (".wav", ".flac") or p.name.startswith(".render-") or p.name in tracked:
                 continue
             try:
                 if self.path(p.name) is None or not p.is_file():
                     continue
-                with wave.open(str(p), "rb") as w:
-                    seconds = w.getnframes() / w.getframerate()
+                if p.suffix.lower()==".flac":
+                    import soundfile as sf
+                    with sf.SoundFile(str(p)) as w: seconds=len(w)/w.samplerate
+                else:
+                    with wave.open(str(p), "rb") as w: seconds=w.getnframes()/w.getframerate()
                 tracked[p.name] = dict(filename=p.name, created=datetime.fromtimestamp(
                     p.stat().st_mtime).isoformat(timespec="seconds"), mode="legacy",
                     voice_label="Giọng không rõ", seconds=seconds)
-            except (OSError, wave.Error, EOFError, ZeroDivisionError):
+            except (OSError, RuntimeError, wave.Error, EOFError, ZeroDivisionError):
                 continue
         return sorted(tracked.values(), key=lambda r: (r["created"], r["filename"]), reverse=True)
 
@@ -500,9 +503,10 @@ class SpeechChunk:
     pause_before: float
 
 
-def speech_chunks(text):
+def speech_chunks(text, *, max_chars=MAX_JOB_CHARS):
     """Discard only non-spoken whitespace; retain all punctuation and text."""
-    text=validate_job_text(text)
+    if not isinstance(text,str) or not text.strip() or len(text)>max_chars:
+        raise ValueError("Văn bản vượt giới hạn hoặc trống.")
     chunks=[]; gap=""; previous=""
     for raw in split_text(text.strip()):
         content=raw.strip()
@@ -675,10 +679,10 @@ def render_job_wav(folder,destination,*,text,rate,speed,write_chunk,progress=Non
 
 
 def render_audio(engine, torch, history, *, text, key=None, label, sample=None, denoise=True,
-                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0, progress=None, stage=None, cancel=None):
+                 quality=DEFAULT_QUALITY, library_key=None, speed=1.0, progress=None, stage=None, cancel=None, file_mode=False, audio_format="wav"):
     import numpy as np
     speed = validate_speed(speed)
-    validate_job_text(text)
+    if not file_mode: validate_job_text(text)
     if library_key and not sample:
         raise ValueError("Giọng thư viện phải có mẫu đã lưu.")
     if bool(sample) == bool(key):
@@ -708,11 +712,18 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
             raise RuntimeError("Âm thanh xuất ra không hợp lệ.")
         engine.save(audio,str(path))
     created = datetime.now()
-    name = f"VieNeu-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.wav"
+    name = f"VieNeu-{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.{audio_format if file_mode else 'wav'}"
     path = history.render_path(name)
     if path is None: raise ValueError("Tên file WAV không hợp lệ.")
-    seconds=render_job_wav(history.wav,path,text=text,rate=48000,speed=speed,
-                           write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
+    if file_mode:
+        from vieneu_long_file import render_file_job
+        settings=dict(engine="vieneu-v3turbo", key=key, sample=hashlib.sha256(sample.read_bytes()).hexdigest() if sample else None,
+                      denoise=denoise,quality=quality,library_key=library_key, backend="gpu" if torch is not None else "cpu")
+        seconds=render_file_job(history.wav,path,text=text,rate=48000,speed=speed,settings=settings,
+                                write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
+    else:
+        seconds=render_job_wav(history.wav,path,text=text,rate=48000,speed=speed,
+                               write_chunk=write_chunk,progress=progress,stage=stage,cancel=cancel)
     if stage:stage("history")
     row = dict(filename=name, created=created.isoformat(timespec="seconds"), mode="library" if library_key else "clone" if sample else "preset",
                voice_key=library_key or key, voice_label=label, seconds=seconds,
@@ -722,7 +733,7 @@ def render_audio(engine, torch, history, *, text, key=None, label, sample=None, 
     except (OSError, sqlite3.Error):
         # Preserve the completed WAV; the folder list will still discover it.
         row["history_warning"] = True
-    history.write_export_sidecars(path, text, row)
+    if not file_mode: history.write_export_sidecars(path, text, row)
     return row, time.perf_counter() - started
 
 

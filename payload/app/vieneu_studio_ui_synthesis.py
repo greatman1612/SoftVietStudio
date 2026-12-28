@@ -35,11 +35,12 @@ class StudioSynthesisMixin:
         if voice and voice.style == CHILD_STYLE:
             self.voice_info.set("Giọng trẻ em mô phỏng · dành cho hoạt hình, truyện và nội dung giáo dục; không clone trẻ em thật.")
         content=self.editor.get("1.0","end-1c")
-        has_text=bool(content.strip()) and len(content)<=MAX_JOB_CHARS
+        has_text=self.file_text is not None or (bool(content.strip()) and len(content)<=MAX_JOB_CHARS)
         usable = (self.sample and self.consent.get()) if cloning else voice
         idle = not self.busy
         available=self.english_ready if self.mode.get()==ENGLISH else bool(self.engine)
         self.generate.configure(state="normal" if available and idle and usable and has_text else "disabled")
+        self.generate.configure(text="Tạo / tiếp tục TXT" if self.file_text is not None else "Tạo audio")
         self.cancel_btn.configure(state="normal" if self.busy=="render" and self.render_phase not in ("publish", "history") and not self.render_cancel.is_set() else "disabled")
         self.preview_btn.configure(state="normal" if available and idle and usable else "disabled")
         if self.mode.get()==ENGLISH and not self.english_ready and idle:
@@ -188,11 +189,14 @@ class StudioSynthesisMixin:
             self.english_pref.update(voice=voice.key.removeprefix("kokoro:"),speed=speed)
             try: kokoro.save_preferences(self.directory,self.english_pref)
             except OSError: pass
-            content=self.editor.get("1.0","end-1c")
+            file_mode=self.file_text is not None
+            content=self.file_text if file_mode else self.editor.get("1.0","end-1c")
+            audio_format=self.file_format.get().lower() if file_mode else "wav"
+            self._render_file_mode=file_mode
             self._begin_render()
             self.status.set("Đang tạo WAV tiếng Anh cục bộ...")
             self.worker("render",lambda:kokoro.render(self.directory,self.history,content,voice.key,voice.label,speed,
-                                                   progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set))
+                                                   progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set,**(dict(file_mode=True,audio_format=audio_format) if file_mode else {})))
             return "break"
         if not self.engine or self.busy or self.generate.instate(("disabled",)):
             return "break"
@@ -205,12 +209,15 @@ class StudioSynthesisMixin:
         self.english_pref["speed"]=speed
         try: kokoro.save_preferences(self.directory,self.english_pref)
         except OSError: pass
-        text=self.editor.get("1.0","end-1c")
+        file_mode=self.file_text is not None
+        text=self.file_text if file_mode else self.editor.get("1.0","end-1c")
+        audio_format=self.file_format.get().lower() if file_mode else "wav"
+        self._render_file_mode=file_mode
         quality=self.quality.get()
         self._begin_render()
         self.status.set("Đang tạo WAV cục bộ…")
         self.worker("render",lambda:render_audio(self.engine,self.torch,self.history,text=text,quality=quality,speed=speed,
-                                                progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set,**opts))
+                                                progress=self._render_progress,stage=self._render_stage,cancel=self.render_cancel.is_set,**(dict(file_mode=True,audio_format=audio_format) if file_mode else {}),**opts))
         return "break"
 
     def poll(self):
@@ -280,10 +287,10 @@ class StudioSynthesisMixin:
                         self.status.set("Đã tạo đoạn thử nhưng không phát được âm thanh.")
                 elif kind=="cancelled":
                     self._finish_render_progress("cancelled","Đã hủy tạo audio · Không xuất bản WAV mới")
-                    self.status.set("Đã hủy tạo giọng đọc. Không lưu WAV hoặc lịch sử mới.")
+                    self.status.set("Đã tạm dừng TXT; chọn lại cùng file, giọng, tốc độ để tiếp tục." if getattr(self,"_render_file_mode",False) else "Đã hủy tạo giọng đọc. Không lưu WAV hoặc lịch sử mới.")
                 elif kind=="render":
                     row,secs = payload
-                    self._finish_render_progress("complete",f"Đã hoàn tất · {self.render_total}/{self.render_total} đoạn · WAV {row['seconds']:.1f} giây")
+                    self._finish_render_progress("complete",f"Đã hoàn tất · {self.render_total}/{self.render_total} đoạn · audio {row['seconds']:.1f} giây")
                     self.latest = row
                     self.update_latest()
                     self.refresh_history()
@@ -291,7 +298,7 @@ class StudioSynthesisMixin:
                     if row.get("export_warning"):
                         warning += " | Không ghi được một số file kèm WAV; WAV vẫn được lưu."
                     prompt = " · Có thể lưu mẫu vào thư viện." if row["mode"]==CLONE else ""
-                    self.status.set(f"Đã lưu WAV · {row['seconds']:.1f} giây · xử lý {secs:.1f} giây" + warning + prompt)
+                    self.status.set(f"Đã lưu {Path(row['filename']).suffix.upper()[1:]} · {row['seconds']:.1f} giây · xử lý {secs:.1f} giây" + warning + prompt)
                 else:
                     action,error_type,detail = payload
                     if action=="render":self._finish_render_progress("error","Tạo audio thất bại · Hãy kiểm tra và thử lại")

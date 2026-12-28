@@ -88,7 +88,7 @@ class StudioLayoutMixin:
         self.library_tab = library
         nb.add(create, text="Tạo giọng đọc")
         nb.add(library, text="Thư viện giọng")
-        nb.add(history, text="Lịch sử WAV")
+        nb.add(history, text="Lịch sử audio")
         storage = ttk.Frame(nb, padding=22)
         nb.add(storage, text="Lưu trữ & xuất")
         self.storage_dir = tk.StringVar(value=str(self.history.wav))
@@ -189,8 +189,15 @@ class StudioLayoutMixin:
         right = ttk.Frame(create, padding=12, style="Card.TFrame")
         right.grid(row=0, column=1, sticky="nsew")
         ttk.Label(right, text="2. Soạn nội dung", style="Section.TLabel").pack(anchor="w")
-        ttk.Label(right,text="Tối đa 100.000 ký tự/lần · Tự chia theo đoạn, ghép thành một WAV.",
+        ttk.Label(right,text="Soạn tối đa 100.000 ký tự · Mở TXT tới 2 triệu ký tự · Một file WAV/FLAC.",
                   style="Card.TLabel",font=("Segoe UI",9),wraplength=650).pack(anchor="w")
+        filebar = ttk.Frame(right, style="Card.TFrame")
+        filebar.pack(fill="x", pady=(3,2))
+        ttk.Button(filebar,text="Mở TXT…",command=self.pick_text_file).pack(side="left")
+        ttk.Button(filebar,text="Bỏ TXT",command=self.clear_text_file).pack(side="left",padx=4)
+        ttk.Combobox(filebar,textvariable=self.file_format,values=("FLAC","WAV"),state="readonly",width=7).pack(side="right")
+        ttk.Label(filebar,text="Định dạng:",style="Card.TLabel").pack(side="right",padx=4)
+        ttk.Label(right,textvariable=self.file_name,style="Card.TLabel",wraplength=620).pack(anchor="w")
         ttk.Label(right, textvariable=self.current, style="Card.TLabel", wraplength=650).pack(anchor="w", pady=(3,6))
         controls = ttk.Frame(right, style="Card.TFrame")
         controls.pack(fill="x", pady=(0,4))
@@ -221,7 +228,7 @@ class StudioLayoutMixin:
         ttk.Label(right, textvariable=self.counter, style="Card.TLabel").pack(anchor="e", pady=(3,6))
         bar = ttk.Frame(right, style="Card.TFrame")
         bar.pack(fill="x")
-        self.generate = ttk.Button(bar, text="Tạo WAV", style="Primary.TButton", command=self.render)
+        self.generate = ttk.Button(bar, text="Tạo audio", style="Primary.TButton", command=self.render)
         self.generate.pack(side="left")
         self.preview_btn = ttk.Button(bar, text="Nghe thử giọng", command=self.preview_voice)
         self.preview_btn.pack(side="left", padx=(6,0))
@@ -264,7 +271,7 @@ class StudioLayoutMixin:
         table = ttk.Frame(history)
         table.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(table, columns=("when","voice","length","speed","name"), show="headings", selectmode="browse")
-        for k, title, width in (("when","Ngày giờ",150),("voice","Giọng sử dụng",175),("length","Thời lượng",85),("speed","Tốc độ",75),("name","Tên file WAV",260)):
+        for k, title, width in (("when","Ngày giờ",150),("voice","Giọng sử dụng",175),("length","Thời lượng",85),("speed","Tốc độ",75),("name","Tên file audio",260)):
             self.tree.heading(k, text=title)
             self.tree.column(k, width=width, minwidth=65, stretch=k in ("voice","name"), anchor="center" if k in ("length","speed") else "w")
         y = ttk.Scrollbar(table, command=self.tree.yview)
@@ -291,7 +298,7 @@ class StudioLayoutMixin:
         self.render_progress=ttk.Progressbar(progress_card,mode="determinate",maximum=1,value=0,style="Audio.Horizontal.TProgressbar")
         self.render_progress.grid(row=1,column=1,sticky="ew",pady=(4,0))
         ttk.Label(progress_card,textvariable=self.render_time,style="Card.TLabel",font=("Segoe UI",9)).grid(row=2,column=1,sticky="w",pady=(3,0))
-        self.cancel_btn=ttk.Button(progress_card,text="Hủy tạo",command=self.cancel_render,state="disabled")
+        self.cancel_btn=ttk.Button(progress_card,text="Dừng / Hủy",command=self.cancel_render,state="disabled")
         self.cancel_btn.grid(row=0,column=2,rowspan=3,sticky="e",padx=(12,0))
         foot = ttk.Frame(c)
         foot.pack(side="bottom", fill="x", pady=(9,0), before=nb)
@@ -302,6 +309,28 @@ class StudioLayoutMixin:
         self.switch_mode()
         self.editor.focus_set()
 
+    def pick_text_file(self):
+        if self.busy: return
+        path=filedialog.askopenfilename(parent=self.root,filetypes=[("Văn bản TXT","*.txt")])
+        if not path: return
+        try:
+            from vieneu_long_file import read_text_file
+            content=read_text_file(path)
+        except (OSError, ValueError) as exc:
+            messagebox.showwarning("File TXT",str(exc),parent=self.root);return
+        self.file_text=content
+        self.file_format.set("FLAC" if len(content)>100_000 else "WAV")
+        self.file_name.set(f"{Path(path).name} · {len(content):,} ký tự · chọn lại cùng file và giọng để tiếp tục".replace(",","."))
+        self.editor.configure(state="disabled")
+        self.refresh_buttons()
+
+    def clear_text_file(self):
+        if self.busy: return
+        self.file_text=None
+        self.file_name.set("Chưa chọn TXT")
+        self.editor.configure(state="normal")
+        self.refresh_buttons()
+
     def count_text(self, _event=None):
         if self.editor.edit_modified():
             n = len(self.editor.get("1.0","end-1c"))
@@ -310,6 +339,7 @@ class StudioLayoutMixin:
             self.refresh_buttons()
 
     def insert_cue(self, cue):
+        if self.file_text is not None: return
         self.editor.insert("insert", " " + cue + " ")
         self.editor.focus_set()
         self.editor.edit_modified(True)

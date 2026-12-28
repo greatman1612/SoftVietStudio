@@ -36,13 +36,18 @@ class StudioHistoryMixin:
         p = self.file_for(row)
         if p is not None:
             try:
-                winsound.PlaySound(str(p), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+                if p.suffix.lower()==".flac":
+                    self.open_audio_file(p)
+                else: winsound.PlaySound(str(p), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
                 self.status.set("Đang nghe: " + p.name)
-            except RuntimeError:
+            except (RuntimeError,OSError):
                 self.status.set("Không phát được file này bằng bộ phát WAV của Windows.")
 
     def stop(self):
         winsound.PlaySound(None, 0)
+
+    def open_audio_file(self,path):
+        os.startfile(str(path))
 
     def open_selected(self):
         path = self.file_for(self.selected())
