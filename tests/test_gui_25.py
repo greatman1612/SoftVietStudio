@@ -88,13 +88,26 @@ class StudioIntegration(TestCase):
         self.assertEqual(json.loads((self.folder/"studio-ui.json").read_text())["theme"],"dark")
         self.assertEqual(app.theme_name,"dark")
 
+    def test_donate_dialog_and_asset(self):
+        app=self.app
+        self.assertEqual(str(app.donate_btn.cget("style")),"Donate.TButton")
+        app.donate()
+        self.assertTrue(app.donate_dialog.winfo_exists())
+        self.assertTrue(hasattr(app.donate_dialog,"qr_image"))
+        self.assertGreater(app.donate_dialog.qr_image.width(),150)
+        app.donate_dialog.destroy()
+        self.root.update()
+
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.6.1")
-        self.assertIn("2.6.1",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.6.2")
+        self.assertIn("2.6.2",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
-        with patch("tkinter.messagebox.showinfo") as info:
-            self.app.about()
-            self.assertIn("2.6.1",info.call_args.args[1])
+        self.app.about()
+        self.assertTrue(self.app.about_dialog.winfo_exists())
+        self.assertIn("Giới thiệu",self.app.about_dialog.title())
+        self.app.about_dialog.event_generate("<Escape>")
+        self.root.update()
+        if self.app.about_dialog.winfo_exists():self.app.about_dialog.destroy()
         self.text("Xin chao")
         self.app.speed.set("1.50")
         self.assertEqual(self.app.render(),"break")

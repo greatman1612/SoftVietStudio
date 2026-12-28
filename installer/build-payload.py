@@ -85,6 +85,7 @@ files = [
     "licenses/VieNeu-LICENSE.txt",
     "licenses/VieNeu-NOTICE.txt",
     "studio-assets/softviet-logo.png",
+    "studio-assets/donate-qr.jpg",
     "studio-assets/softviet.ico",
 ]
 manifest = []

@@ -16,8 +16,117 @@ from vieneu_studio_ui_common import ALL, CLONE, ENGLISH, LIBRARY, MODES, PRESET,
 class StudioLayoutMixin:
     """Internal mixin used by Studio; state is initialized in the public entry point."""
 
+    def _dialog(self, attr, title, width, parent=None):
+        existing=getattr(self,attr,None)
+        if existing is not None and existing.winfo_exists():
+            existing.lift();existing.focus_set();return None
+        parent=parent or self.root
+        win=tk.Toplevel(parent);win.withdraw();win.title(title);win.transient(parent)
+        win.configure(bg=self.palette["bg"]);win.resizable(False,False)
+        try:win.iconbitmap(str(Path(__file__).resolve().parent/"studio-assets"/"softviet.ico"))
+        except (OSError,tk.TclError):pass
+        setattr(self,attr,win)
+        def close():
+            try:
+                if win.grab_current()==win:win.grab_release()
+            except tk.TclError:pass
+            win.destroy()
+            if parent is not self.root and parent.winfo_exists():
+                parent.grab_set();parent.focus_set()
+        win.protocol("WM_DELETE_WINDOW",close)
+        win.bind("<Escape>",lambda _e:close())
+        return win,close,min(width,self.root.winfo_screenwidth()-40)
+
+    def _show_dialog(self,win,width):
+        win.update_idletasks()
+        h=win.winfo_reqheight();screen_w=win.winfo_screenwidth();screen_h=win.winfo_screenheight()
+        x=max(12,(screen_w-width)//2);y=max(12,(screen_h-h)//2)
+        win.geometry(f"{width}x{h}+{x}+{y}")
+        win.deiconify();win.grab_set();win.focus_set()
+
     def about(self):
-        messagebox.showinfo("Giới thiệu Soft Việt Studio", f"Soft Việt Studio {STUDIO_VERSION} · Soft Việt Digital\nChuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.\nWebsite: https://softviet.vn\nZalo: 0972.555.414\n\nKokoro 82M v1.0 (hexgrad, Apache-2.0), qua sherpa-onnx (Apache-2.0) chạy CPU ngoại tuyến, 28 giọng gốc Anh-Mỹ/Anh-Anh và 4 giọng trẻ em mô phỏng, WAV 24 kHz.\nhttps://huggingface.co/hexgrad/Kokoro-82M\nhttps://github.com/k2-fsa/sherpa-onnx\nGiao diện tùy chỉnh độc lập dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo (Apache-2.0).\nMã nguồn: https://github.com/pnnbao97/VieNeu-TTS\nModel: https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo\nKhông phải ứng dụng chính thức của tác giả VieNeu-TTS.\nChỉ clone giọng có quyền sử dụng.", parent=self.root)
+        result=self._dialog("about_dialog","Giới thiệu · Soft Việt Studio",640)
+        if result is None:return
+        win,close,width=result
+        p=self.palette
+        frame=ttk.Frame(win,padding=16)
+        frame.pack(fill="both",expand=True)
+        hero=ttk.Frame(frame,style="Brand.TFrame",padding=15);hero.pack(fill="x")
+        logo=Path(__file__).resolve().parent/"studio-assets"/"softviet-logo.png"
+        try:
+            win.logo=tk.PhotoImage(file=str(logo)).subsample(3,3)
+            ttk.Label(hero,image=win.logo,background="white").pack(side="left",padx=(0,13))
+        except (OSError,tk.TclError):pass
+        titles=ttk.Frame(hero,style="Brand.TFrame");titles.pack(side="left",fill="x",expand=True)
+        ttk.Label(titles,text="SOFT VIỆT DIGITAL  /  VOICE AI",style="Brand.TLabel").pack(anchor="w")
+        ttk.Label(titles,text="Soft Việt Studio",style="BrandTitle.TLabel").pack(anchor="w",pady=3)
+        ttk.Label(titles,text=f"Phiên bản {STUDIO_VERSION}  •  Xử lý giọng đọc cục bộ",style="Brand.TLabel").pack(anchor="w")
+        card=ttk.Frame(frame,padding=14,style="Card.TFrame");card.pack(fill="x",pady=(10,0))
+        ttk.Label(card,text="Biến ý tưởng thành giọng nói",style="Section.TLabel").pack(anchor="w")
+        ttk.Label(card,text="Studio giọng đọc dành cho nhà sáng tạo nội dung, doanh nghiệp và cộng đồng. "
+                  "Tạo giọng Việt/Anh, clone giọng được phép, xử lý TXT tới 2 triệu ký tự và xuất một file WAV/FLAC.",style="Card.TLabel",wraplength=width-90,justify="left").pack(anchor="w",pady=(5,8))
+        ttk.Label(card,text="RIÊNG TƯ · Văn bản và mẫu giọng xử lý trên máy.",style="Step.TLabel",wraplength=width-90).pack(anchor="w")
+        contacts=ttk.Frame(card,style="Card.TFrame");contacts.pack(fill="x",pady=(8,0))
+        ttk.Button(contacts,text="Website · softviet.vn",command=lambda:self.open_contact("https://softviet.vn")).pack(side="left",padx=(0,5))
+        ttk.Button(contacts,text="Zalo · 0972.555.414",command=lambda:self.open_contact("https://zalo.me/0972555414")).pack(side="left")
+        authors=ttk.Frame(frame,padding=12,style="Card.TFrame");authors.pack(fill="x",pady=(10,0))
+        ttk.Label(authors,text="Phát triển & nguồn mở",style="Section.TLabel").pack(anchor="w")
+        ttk.Label(authors,text="Giao diện độc lập do Soft Việt Digital phát triển. VieNeu-TTS v3 Turbo: Phạm Nguyễn Ngọc Bảo (Apache-2.0). Kokoro 82M: hexgrad; sherpa-onnx: k2-fsa (Apache-2.0). Không phải ứng dụng chính thức của VieNeu-TTS. Chỉ clone giọng có quyền sử dụng.",
+                  style="Muted.TLabel",wraplength=width-85,justify="left").pack(anchor="w",pady=(5,7))
+        sources=ttk.Frame(authors,style="Card.TFrame");sources.pack(fill="x")
+        for title,url in (("VieNeu-TTS","https://github.com/pnnbao97/VieNeu-TTS"),
+                          ("Model VieNeu","https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"),
+                          ("Kokoro","https://huggingface.co/hexgrad/Kokoro-82M"),
+                          ("sherpa-onnx","https://github.com/k2-fsa/sherpa-onnx")):
+            ttk.Button(sources,text=title,command=lambda u=url:self.open_contact(u)).pack(side="left",padx=(0,4))
+        footer=ttk.Frame(frame);footer.pack(fill="x",pady=(12,0))
+        ttk.Button(footer,text="Ủng hộ tác giả · DONATE",style="Donate.TButton",command=lambda:self.donate(win)).pack(side="left")
+        ttk.Button(footer,text="Đóng",command=close).pack(side="right")
+        ttk.Label(frame,text="Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.",
+                  style="Marketing.TLabel",wraplength=width-60).pack(anchor="w",pady=(8,0))
+        self._show_dialog(win,width)
+
+    def donate(self,parent=None):
+        result=self._dialog("donate_dialog","Ủng hộ tác giả · Soft Việt Studio",460,parent)
+        if result is None:return
+        win,close,width=result
+        path=Path(__file__).resolve().parent/"studio-assets"/"donate-qr.jpg"
+        frame=ttk.Frame(win,padding=14);frame.pack(fill="both",expand=True)
+        hero=ttk.Frame(frame,style="Brand.TFrame",padding=10);hero.pack(fill="x")
+        ttk.Label(hero,text="Cảm ơn anh/chị!",style="BrandTitle.TLabel").pack(anchor="center")
+        ttk.Label(hero,text="ỦNG HỘ TÁC GIẢ  ·  SOFT VIỆT STUDIO",style="Brand.TLabel").pack(anchor="center")
+        ttk.Label(frame,text="Sự ủng hộ hoàn toàn tự nguyện, giúp duy trì và phát triển phần mềm.",wraplength=width-50,justify="center").pack(pady=(8,5))
+        try:
+            from PIL import Image,ImageTk
+            with Image.open(path) as original:
+                # Keep the original file unchanged. Only omit empty margin in the preview.
+                picture=original.crop((120,200,471,850)) if original.size==(591,1280) else original.copy()
+                limit=min(540,max(300,win.winfo_screenheight()-340))
+                picture.thumbnail((width-44,limit),Image.Resampling.LANCZOS)
+                win.qr_image=ImageTk.PhotoImage(picture,master=win)
+            ttk.Label(frame,image=win.qr_image,background="#F5F8E8").pack(pady=(2,5))
+            ttk.Label(frame,text="Quét QR trên ứng dụng ngân hàng. Kiểm tra người nhận trước khi chuyển.",wraplength=width-50,justify="center").pack(pady=(2,8))
+            def view_original():
+                try:
+                    if os.name=="nt":os.startfile(str(path))
+                    else:webbrowser.open(path.as_uri())
+                except OSError:messagebox.showwarning("QR","Không mở được ảnh gốc.",parent=win)
+            ttk.Button(frame,text="Xem ảnh QR gốc",command=view_original).pack(side="left")
+        except (OSError,ValueError,ImportError,tk.TclError):
+            ttk.Label(frame,text="Không tìm thấy ảnh QR. Vui lòng liên hệ Soft Việt Digital.",wraplength=width-50,justify="center").pack(pady=20)
+        ttk.Button(frame,text="Đóng",command=close).pack(side="right")
+        self._show_dialog(win,width)
+
+    def _donate_pulse(self,step=0):
+        # A slow, subtle amber pulse, not an on/off flash. No animation while hidden.
+        try:
+            if not self.root.winfo_exists():return
+            if self.root.winfo_viewable():
+                colors=("#FFC66A","#FFDB91","#FFE6AB","#FFDB91")
+                ttk.Style(self.root).configure("Donate.TButton",background=colors[step%len(colors)])
+                step+=1
+            self.donate_timer=self.root.after(900,lambda:self._donate_pulse(step))
+        except tk.TclError:pass
 
     def open_contact(self, url):
         # Explicit user click only; the offline synthesizer never opens any site.
@@ -60,6 +169,8 @@ class StudioLayoutMixin:
         st.configure("Brand.TFrame", background=p["header"])
         st.configure("Brand.TLabel", background=p["header"], foreground="#C6D8EE", font=("Segoe UI",9,"bold"))
         st.configure("BrandTitle.TLabel", background=p["header"], foreground="#F4F8FF", font=("Segoe UI",20,"bold"))
+        st.configure("Donate.TButton",background="#FFC66A",foreground="#30220B",padding=(10,6),font=("Segoe UI",10,"bold"),borderwidth=1)
+        st.map("Donate.TButton",background=[("active","#FFE6AB")],foreground=[("!disabled","#30220B")])
         st.configure("Brand.TButton", background="#273B57", foreground="#EFF6FF", padding=(9,5), borderwidth=0)
         st.map("Brand.TButton", background=[("active","#355473")], foreground=[("disabled","#90A2BB")])
         st.configure("Marketing.TFrame", background=p["bg"])
@@ -163,6 +274,8 @@ class StudioLayoutMixin:
         self.theme_btn=ttk.Button(head,text="Giao diện sáng",style="Brand.TButton",command=self.toggle_theme)
         self.theme_btn.pack(side="right",padx=(4,0))
         ttk.Button(head,text="Giới thiệu",style="Brand.TButton",command=self.about).pack(side="right",padx=(4,0))
+        self.donate_btn=ttk.Button(head,text="Ủng hộ · Donate",style="Donate.TButton",command=self.donate)
+        self.donate_btn.pack(side="right",padx=(4,0))
         brand_foot=ttk.Frame(c, padding=(4,2), style="Marketing.TFrame")
         brand_foot.pack(side="bottom", fill="x", pady=(7,0))
         ttk.Label(brand_foot, text="Soft Việt Digital  |  Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.", style="Marketing.TLabel", anchor="center", wraplength=820).pack(fill="x")
@@ -438,6 +551,13 @@ class StudioLayoutMixin:
         r.bind("<Control-Return>", lambda _event: self.render())
         r.bind("<Control-o>",lambda _event: (self.tabs.select(self.create_tab),self.pick_text_file(),"break")[-1])
         self.apply_theme(self.theme_name)
+        def stop_donate_pulse(event):
+            if event.widget is r and getattr(self,"donate_timer",None) is not None:
+                try:r.after_cancel(self.donate_timer)
+                except tk.TclError:pass
+                self.donate_timer=None
+        r.bind("<Destroy>",stop_donate_pulse,add="+")
+        self._donate_pulse()
         self.switch_mode()
         self.editor.focus_set()
 
