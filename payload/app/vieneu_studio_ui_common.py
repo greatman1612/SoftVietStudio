@@ -1,6 +1,6 @@
 """Shared GUI mode IDs and the Studio release version."""
 
-STUDIO_VERSION = "2.6.2"
+STUDIO_VERSION = "2.6.3"
 
 ALL = "Tất cả"
 PRESET = "preset"

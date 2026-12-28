@@ -67,6 +67,7 @@ files = [
     "vieneu_studio.py",
     "vieneu_studio_core.py",
     "vieneu_long_file.py",
+    "vieneu_update.py",
     "vieneu_voice_library.py",
     "vieneu_studio_backend.py",
     "kokoro_engine.py",

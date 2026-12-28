@@ -88,6 +88,27 @@ class StudioIntegration(TestCase):
         self.assertEqual(json.loads((self.folder/"studio-ui.json").read_text())["theme"],"dark")
         self.assertEqual(app.theme_name,"dark")
 
+    def test_update_notice_does_not_release_render_lock(self):
+        app=self.app
+        app.busy="render"
+        app.events.put(("update_result",{"status":"available","tag":"v2.8.0","version":"2.8.0"}))
+        # poll() is already scheduled; allow it to process without starting a model.
+        end=time.monotonic()+3
+        while time.monotonic()<end and app.update_result is None:
+            self.root.update();time.sleep(.01)
+        self.assertEqual(app.busy,"render")
+        self.assertIn("2.8.0",app.update_notice.get())
+        self.assertEqual(app.update_banner.winfo_manager(),"pack")
+        with patch.object(app,"open_contact") as opened:
+            app.open_update_page()
+            opened.assert_called_once_with("https://github.com/greatman1612/SoftVietStudio/releases/tag/v2.8.0")
+        app.defer_update()
+        self.assertEqual(app.update_banner.winfo_manager(),"")
+        app.busy=None
+        app.update_auto.set(False);app.set_auto_update()
+        self.assertFalse(app.update_settings["auto"])
+        with patch.object(app,"check_updates") as check:app.start_auto_update();check.assert_not_called()
+
     def test_donate_dialog_and_asset(self):
         app=self.app
         self.assertEqual(str(app.donate_btn.cget("style")),"Donate.TButton")
@@ -99,8 +120,8 @@ class StudioIntegration(TestCase):
         self.root.update()
 
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.6.2")
-        self.assertIn("2.6.2",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.6.3")
+        self.assertIn("2.6.3",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
         self.app.about()
         self.assertTrue(self.app.about_dialog.winfo_exists())

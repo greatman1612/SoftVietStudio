@@ -228,6 +228,9 @@ class StudioSynthesisMixin:
         try:
             while True:
                 kind,payload = self.events.get_nowait()
+                if kind=="update_result":
+                    self.receive_update_result(payload)
+                    continue  # does not modify the render/model-load lock
                 if kind=="render_progress":
                     if self.busy=="render":
                         done,total,occurred=payload

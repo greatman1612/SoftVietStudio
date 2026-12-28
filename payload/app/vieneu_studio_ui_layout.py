@@ -79,6 +79,13 @@ class StudioLayoutMixin:
                           ("Kokoro","https://huggingface.co/hexgrad/Kokoro-82M"),
                           ("sherpa-onnx","https://github.com/k2-fsa/sherpa-onnx")):
             ttk.Button(sources,text=title,command=lambda u=url:self.open_contact(u)).pack(side="left",padx=(0,4))
+        updates_card=ttk.Frame(frame,padding=10,style="Card.TFrame");updates_card.pack(fill="x",pady=(10,0))
+        ttk.Label(updates_card,text="Phiên bản & cập nhật",style="AudioState.TLabel").pack(anchor="w")
+        ttk.Label(updates_card,textvariable=self.update_status,style="Muted.TLabel",wraplength=width-80).pack(anchor="w",pady=(3,4))
+        controls=ttk.Frame(updates_card,style="Card.TFrame");controls.pack(fill="x")
+        ttk.Button(controls,text="Kiểm tra ngay",command=lambda:self.check_updates(manual=True)).pack(side="left",padx=(0,4))
+        ttk.Button(controls,text="GitHub Releases",command=self.open_update_page).pack(side="left")
+        ttk.Checkbutton(updates_card,text="Kiểm tra tự động khi mở",variable=self.update_auto,command=self.set_auto_update).pack(anchor="w",pady=(3,0))
         footer=ttk.Frame(frame);footer.pack(fill="x",pady=(12,0))
         ttk.Button(footer,text="Ủng hộ tác giả · DONATE",style="Donate.TButton",command=lambda:self.donate(win)).pack(side="left")
         ttk.Button(footer,text="Đóng",command=close).pack(side="right")
@@ -279,6 +286,10 @@ class StudioLayoutMixin:
         brand_foot=ttk.Frame(c, padding=(4,2), style="Marketing.TFrame")
         brand_foot.pack(side="bottom", fill="x", pady=(7,0))
         ttk.Label(brand_foot, text="Soft Việt Digital  |  Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.", style="Marketing.TLabel", anchor="center", wraplength=820).pack(fill="x")
+        self.update_banner=ttk.Frame(c,padding=(10,7),style="Card.TFrame")
+        ttk.Label(self.update_banner,textvariable=self.update_notice,style="AudioState.TLabel",wraplength=560).pack(side="left",fill="x",expand=True)
+        ttk.Button(self.update_banner,text="Xem bản mới",style="Primary.TButton",command=self.open_update_page).pack(side="right")
+        ttk.Button(self.update_banner,text="Để sau",command=self.defer_update).pack(side="right",padx=6)
         nb = self.tabs = ttk.Notebook(c)
         nb.pack(fill="both", expand=True)
         nb.enable_traversal()
@@ -324,6 +335,12 @@ class StudioLayoutMixin:
             except (OSError, ValueError, StopIteration) as exc:
                 messagebox.showerror("Lưu trữ", "Không thể lưu cấu hình: " + str(exc), parent=r)
         ttk.Button(storage, text="Lưu cấu hình", style="Primary.TButton", command=save_storage).pack(anchor="w")
+        ttk.Separator(storage).pack(fill="x",pady=(14,10))
+        ttk.Label(storage,text="Cập nhật phần mềm",style="Title.TLabel").pack(anchor="w",pady=(0,5))
+        ttk.Checkbutton(storage,text="Tự kiểm tra phiên bản mới khi mở Soft Việt Studio",variable=self.update_auto,command=self.set_auto_update).pack(anchor="w")
+        ttk.Label(storage,text="Chỉ đọc thông tin bản phát hành công khai trên GitHub, không gửi văn bản, giọng đọc hoặc lịch sử. Không tự tải/cài bản mới.",wraplength=640).pack(anchor="w",pady=(4,5))
+        ttk.Label(storage,textvariable=self.update_status,wraplength=640).pack(anchor="w")
+        ttk.Button(storage,text="Kiểm tra ngay",command=lambda:self.check_updates(manual=True)).pack(anchor="w",pady=(5,0))
         # Scroll only the workspace when the laptop window is short. Controls remain native.
         self.action_strip=ttk.Frame(create,padding=(8,6),style="Card.TFrame")
         self.action_strip.pack(side="bottom",fill="x",pady=(5,0))
