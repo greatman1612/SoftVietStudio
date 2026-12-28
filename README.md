@@ -1,4 +1,4 @@
-# Soft Việt Studio 2.5.3
+# Soft Việt Studio 2.6.3
 
 **Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
@@ -15,7 +15,7 @@ tài khoản hay API key.
 
 Tải tệp kiểm tra SHA-256 tương ứng với gói và phiên bản bạn chọn. Trang Releases
 là nơi phát hành chính thức; mã nguồn trên nhánh đang phát triển và tệp CI không
-phải bộ cài phát hành. Nếu phiên bản 2.5.3 chưa xuất hiện tại Releases, hãy dùng
+phải bộ cài phát hành. Nếu phiên bản 2.6.3 chưa xuất hiện tại Releases, hãy dùng
 bản ổn định đã công bố. Không tải bộ cài từ liên kết lạ, không vô hiệu hóa
 SmartScreen, antivirus hoặc các tính năng bảo mật của hệ điều hành. Bản Windows
 chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ thuộc đã xác nhận.
@@ -32,6 +32,10 @@ chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ 
   · [Kiểm thử tự động](https://github.com/greatman1612/SoftVietStudio/actions)
 
 ## Tính năng
+
+- Mở file TXT UTF-8 hoặc UTF-16 BOM tới 2.000.000 ký tự (8 MB); tự chia đoạn, lưu checkpoint để tiếp tục với cùng nội dung/giọng/cài đặt/thư mục đầu ra. Chỉ xuất một WAV hoặc FLAC; chọn FLAC cho nội dung rất dài để tránh giới hạn WAV 4 GiB.
+- Giao diện studio sáng/tối, xem trước TXT, thanh thao tác cố định, lọc giọng, dialog Giới thiệu mới và nút Donate tự nguyện.
+- Tự kiểm tra bản phát hành công khai trên GitHub khi mở (lưu kết quả 30 phút), có thể tắt hoặc kiểm tra thủ công. Không tự tải/cài đặt, không gửi văn bản, giọng đọc hoặc dữ liệu lịch sử.
 
 - 25 giọng tiếng Việt gốc + 6 giọng trẻ em mô phỏng.
 - Khi cài thành công Kokoro (tùy chọn): 28 giọng Anh-Mỹ/Anh-Anh + 4 giọng trẻ em

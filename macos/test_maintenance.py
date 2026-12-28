@@ -25,7 +25,7 @@ class MaintenanceFixtures(unittest.TestCase):
         data.mkdir()
         self.private=data/"user-history.wav"
         self.private.write_bytes(b"private fixture")
-        self.current=self.new("CURRENT1","2.5.3")
+        self.current=self.new("CURRENT1","2.6.3")
         self.previous=self.new("PREVIOUS")
         self.owner=self.new("KOKORO01")
         self.old=self.new("OLDTEST1")

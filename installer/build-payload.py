@@ -1,10 +1,10 @@
-"""Deterministic, explicit installer payload for Soft Việt Studio 2.5.3."""
+"""Deterministic, explicit installer payload for Soft Việt Studio 2.6.3."""
 from pathlib import Path
 import zipfile, hashlib, json, sys, os, uuid
 
 root = Path(__file__).resolve().parent.parent
 source = root / "payload" / "app"
-VERSION = "2.5.3"
+VERSION = "2.6.3"
 FIXED_DATE = (2026, 12, 27, 0, 0, 0)
 
 
@@ -89,6 +89,13 @@ files = [
     "studio-assets/donate-qr.jpg",
     "studio-assets/softviet.ico",
 ]
+# Keep the runtime extract allowlist and generated manifest identical.
+import re
+setup=(root/"installer"/"Setup.cs").read_text(encoding="utf-8-sig")
+declaration=re.search(r"string\[\] Files=\{([^}]+)\};", setup)
+assert declaration, "Missing Windows extractor allowlist"
+allowed=re.findall(r'"([^"]+)"', declaration.group(1))
+assert len(allowed)==len(set(allowed)) and set(allowed)==set(files), "Windows extractor allowlist and payload differ"
 manifest = []
 with zipfile.ZipFile(root / "installer" / "payload.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for name in files:

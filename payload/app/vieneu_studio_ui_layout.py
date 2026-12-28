@@ -31,7 +31,7 @@ class StudioLayoutMixin:
                 if win.grab_current()==win:win.grab_release()
             except tk.TclError:pass
             win.destroy()
-            if parent is not self.root and parent.winfo_exists():
+            if parent is not self.root and parent.winfo_exists() and parent.winfo_viewable():
                 parent.grab_set();parent.focus_set()
         win.protocol("WM_DELETE_WINDOW",close)
         win.bind("<Escape>",lambda _e:close())
@@ -42,7 +42,9 @@ class StudioLayoutMixin:
         h=win.winfo_reqheight();screen_w=win.winfo_screenwidth();screen_h=win.winfo_screenheight()
         x=max(12,(screen_w-width)//2);y=max(12,(screen_h-h)//2)
         win.geometry(f"{width}x{h}+{x}+{y}")
-        win.deiconify();win.grab_set();win.focus_set()
+        win.deiconify();win.update_idletasks()
+        if self.root.winfo_viewable() and win.winfo_viewable():
+            win.grab_set();win.focus_set()
 
     def about(self):
         result=self._dialog("about_dialog","Giới thiệu · Soft Việt Studio",640)

@@ -1,4 +1,4 @@
-SOFT VIỆT STUDIO 2.5.3 – macOS
+SOFT VIỆT STUDIO 2.6.3 – macOS
 Soft Việt Digital | softviet.vn | Zalo 0972.555.414
 
 Yêu cầu: macOS 14+ (Sonoma trở lên), Apple Silicon hoặc Intel theo danh sách
@@ -7,7 +7,7 @@ VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
 
 1. Tải DMG phiên bản macOS ở mục Assets tại:
    https://github.com/greatman1612/SoftVietStudio/releases/latest
-   So SHA-256 với SHA256SUMS-macOS.txt cùng phiên bản. Nếu 2.5.3 chưa có
+   So SHA-256 với SHA256SUMS-macOS.txt cùng phiên bản. Nếu 2.6.3 chưa có
    DMG, chọn bản macOS gần nhất đã công bố trong lịch sử Releases.
 2. Mở DMG, kéo Soft Viet Studio.app vào Applications (hoặc thư mục ứng dụng
    của người dùng). Không chạy trực tiếp từ ổ DMG.
@@ -32,8 +32,8 @@ VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
    Gõ đúng cụm từ xác nhận theo hướng dẫn. Bản đang dùng, bản dự phòng trước,
    bản được Kokoro tham chiếu, bản có tiến trình hoặc chưa xác minh đều giữ lại.
    Bản 2.5.0 cũ chưa có dấu nhận dạng bộ cài cũng được giữ. Các bản 2.5.1 và
-   2.5.2 và 2.5.3 được nhận dạng nếu có dấu xác minh hợp lệ; bản dự phòng 2.5.1 không
-   bị dọn khi nâng cấp lên 2.5.3. Không xóa thư mục data.
+   2.5.2, 2.5.3 và 2.6.3 được nhận dạng nếu có dấu xác minh hợp lệ; bản dự phòng 2.5.1 không
+   bị dọn khi nâng cấp lên 2.6.3. Không xóa thư mục data.
 7. Bản Mac dùng chữ ký ad-hoc, CHƯA ký Developer ID và chưa notarized.
    macOS có thể cảnh báo/không cho chạy; xác minh checksum và nguồn phân phối,
    không vô hiệu hóa Gatekeeper hoặc cơ chế bảo mật toàn hệ thống.
@@ -42,3 +42,5 @@ VieNeu chạy CPU ONNX và Kokoro chạy CPU, không cần CUDA hay GPU rời.
 Giọng clone chỉ dùng mẫu nói đã có quyền sử dụng. Không gửi dữ liệu lên mạng
 khi tạo giọng. Mô hình và giấy phép upstream giữ nguyên; Python standalone
 từ Astral, VieNeu-TTS, Kokoro và sherpa-onnx được tải từ nguồn chính thức.
+
+Bản 2.6.3 thêm TXT tới 2 triệu ký tự, giao diện sáng/tối, Donate tự nguyện và kiểm tra cập nhật tùy chọn.

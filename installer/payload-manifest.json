@@ -1,18 +1,28 @@
 [
   {
     "path": "HUONG-DAN.txt",
-    "bytes": 6200,
-    "sha256": "d67a9b90670ff9d27a7f91f7879e0412e84e550e017a1b4fb15d304fbd8aeaba"
+    "bytes": 7042,
+    "sha256": "0ea846ddc4a586dd5144547a0e05e69cf98c2912c60219dde37d905cb541cb97"
   },
   {
     "path": "vieneu_studio.py",
-    "bytes": 4235,
-    "sha256": "ac26132d881bc862d406a46b03ba7a9d6f8147962bf8b163d2ce2b21231647c2"
+    "bytes": 7869,
+    "sha256": "47d76091fa240f7933c188c13aeba2177e4fe6fa7349b22eed71a8f07a358a83"
   },
   {
     "path": "vieneu_studio_core.py",
-    "bytes": 36614,
-    "sha256": "d6837bc406929ded3f1f64d4ca64cbf8c739f6dd2e10b6591cc3f9f7e659072a"
+    "bytes": 37644,
+    "sha256": "dae4bce86fd47b094d80c175b672a9bbbacdd5a423b08044f87fc360c064f13f"
+  },
+  {
+    "path": "vieneu_long_file.py",
+    "bytes": 6523,
+    "sha256": "db377fbc413d299179453e36121c8874d01006d868a27628d0ae86ccaf31801f"
+  },
+  {
+    "path": "vieneu_update.py",
+    "bytes": 3905,
+    "sha256": "e9e75cfd67731f6ee6a11876b43814f38cd7a9428cbcc9b0ccda65b7fae48eb8"
   },
   {
     "path": "vieneu_voice_library.py",
@@ -22,37 +32,37 @@
   {
     "path": "vieneu_studio_backend.py",
     "bytes": 23349,
-    "sha256": "c7d27a6f17ec39fb08270583adf4e6c0c8cdc105a348abf127edf68677d15226"
+    "sha256": "bb5f9d7ff84212f42c36d20c2aa32eea1d365f2ce42d197b9917067369825cce"
   },
   {
     "path": "kokoro_engine.py",
-    "bytes": 25294,
-    "sha256": "33a39d03209ed9311b4c75b58ddc83b8ed3520ffba2f6645d9ba95d7ac996839"
+    "bytes": 25750,
+    "sha256": "349c204f92ff9b7179ddb0cb3afa9e31969bc6afbd5c9e56ff7d485da6e8d503"
   },
   {
     "path": "vieneu_studio_ui_common.py",
     "bytes": 333,
-    "sha256": "15cb53d5d7b41ba8a051b41690dabe2759697cd8b4f6852212993c60dfde863e"
+    "sha256": "6e8336aae8e46bcfdf08ecf3365d5f27a6a5bc1785883189c3074629e4bb5d3a"
   },
   {
     "path": "vieneu_studio_ui_layout.py",
-    "bytes": 24103,
-    "sha256": "d2e59b88f74da3ba0361873f88c0ea4da7d376072f9336fb3faeb2f4e0a0ec87"
+    "bytes": 47457,
+    "sha256": "a3aaca55a9529e9c2622b136bcb9f5b561ffa6c3bbc19897a06a0cd1beef06f6"
   },
   {
     "path": "vieneu_studio_ui_catalog.py",
-    "bytes": 13620,
-    "sha256": "0bed4c3c4ef41084fc2aaa302b00a0fb01479e4a07f8331cbbbc334170af9423"
+    "bytes": 13664,
+    "sha256": "492f723852b7a5193d5af10fa5d434e468e73d751028fa7ffe522f29a68b4b7f"
   },
   {
     "path": "vieneu_studio_ui_history.py",
-    "bytes": 3474,
-    "sha256": "2eef2600aea5c84ff97d08d2d07a14fb4fe4fa47b5c7fcf265ef40cdd1c97a9f"
+    "bytes": 4128,
+    "sha256": "bb5803a3fdb5bfb944e6857b3e2efa41b40d55a9ef509d565daea498bdc4b9d7"
   },
   {
     "path": "vieneu_studio_ui_synthesis.py",
-    "bytes": 18738,
-    "sha256": "92e3dc3fc431d2e8aafd5404d4cb5827267d50c8006f24e9184f08770c7288fd"
+    "bytes": 20145,
+    "sha256": "ea968dfce142edb36e576ca70cafc49f06c5ffcb1f9abd343fb466c97f88f04d"
   },
   {
     "path": "requirements-cpu.lock.txt",
@@ -103,6 +113,11 @@
     "path": "studio-assets/softviet-logo.png",
     "bytes": 37487,
     "sha256": "6cf990aadb5a72bbfe9de7eb69c5702490bae331d88065be818cd92c1f357d30"
+  },
+  {
+    "path": "studio-assets/donate-qr.jpg",
+    "bytes": 64634,
+    "sha256": "dbc742d6bf93f820b9ccf8d5528674c33341d710d3e9d3560a733e2ac93d34d4"
   },
   {
     "path": "studio-assets/softviet.ico",

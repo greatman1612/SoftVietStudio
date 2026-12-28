@@ -1,7 +1,7 @@
-# Cài đặt và nâng cấp Soft Việt Studio 2.5.3
+# Cài đặt và nâng cấp Soft Việt Studio 2.6.3
 
 **Tải bản ổn định:** [GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest) → Assets.
-Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.5.3 chưa được phát hành, hãy dùng
+Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.6.3 chưa được phát hành, hãy dùng
 bản ổn định mới nhất đã công bố. Không dùng tệp từ nhánh phát triển hoặc CI.
 
 **macOS:** chọn DMG và tệp SHA-256 tương ứng trong Assets, xem [hướng dẫn
@@ -10,10 +10,10 @@ Các bước EXE bên dưới dành cho Windows.
 
 1. Tải ZIP Windows cùng tệp SHA-256 của phiên bản đã chọn. Giải nén, rồi đối
    chiếu chuỗi SHA-256 công bố với kết quả PowerShell của tệp EXE và, nếu có,
-   tệp ZIP. Ví dụ cho 2.5.3:
+   tệp ZIP. Ví dụ cho 2.6.3:
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.5.3.exe
+   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.6.3.exe
    ```
 
    Thay tên tệp theo phiên bản thực tế. Bộ cài chưa có chữ ký số thương mại;
@@ -69,3 +69,10 @@ Soft Việt Digital • softviet.vn • Zalo 0972.555.414
 Nhập văn bản, chọn giọng rồi bấm **Tạo WAV**. Theo dõi thanh tiến trình bên dưới ứng dụng (kể cả khi chuyển tab): tỷ lệ phần trăm, số đoạn đã xong, thời gian đã chạy và thời gian còn lại ước tính sau ít nhất hai đoạn. Không tự tăng phần trăm theo thời gian; chỉ hiển thị 100% khi hoàn tất. Hủy sau đoạn đang xử lý nếu cần; không có WAV chưa hoàn thành.
 
 Trong tab **Lưu trữ & xuất**, chọn thư mục đầu ra và một trong các chế độ: chỉ WAV, WAV + nội dung TXT hoặc WAV + TXT + JSON. Cấu hình mới áp dụng cho các tác vụ tiếp theo; lịch sử và thư viện giọng trước đó được giữ nguyên.
+
+## File TXT dài, giao diện và cập nhật
+
+- **Mở TXT** hoặc Ctrl+O, chọn tệp UTF-8/UTF-16 BOM tới 2 triệu ký tự (8 MB); chọn giọng, tốc độ, WAV/FLAC rồi **Tạo / tiếp tục TXT**. WAV chuẩn giới hạn 4 GiB; FLAC được khuyên dùng cho sách dài.
+- Khi tạm dừng hoặc lỗi, các đoạn đã hoàn thành được lưu trong thư mục đầu ra. Chọn lại cùng nội dung TXT, giọng, tốc độ, chất lượng và thư mục để tiếp tục. Chỉ xuất một file audio, đoạn tạm được dọn khi hoàn tất.
+- **Giới thiệu** cho phép kiểm tra bản mới ngay, mở GitHub Releases hoặc tắt kiểm tra tự động. Mất Internet không ảnh hưởng đến tạo giọng. Bản 2.5.x cần cập nhật một lần để có chức năng thông báo.
+- Nút **Ủng hộ · Donate** là tự nguyện; phần mềm không thực hiện giao dịch.

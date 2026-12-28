@@ -20,8 +20,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Soft Việt Studio</string>
 <key>CFBundleDisplayName</key><string>Soft Việt Studio</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.5.3</string>
-<key>CFBundleVersion</key><string>2.5.3.1</string>
+<key>CFBundleShortVersionString</key><string>2.6.3</string>
+<key>CFBundleVersion</key><string>2.6.3.1</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
@@ -50,6 +50,6 @@ dmgroot="$(mktemp -d "$output/dmg-XXXXXXXX")"
 cp -R "$final" "$dmgroot/Soft Viet Studio.app"
 ln -s /Applications "$dmgroot/Applications"
 cp "$repo/macos/HUONG-DAN-MACOS.txt" "$dmgroot/"
-hdiutil create -srcfolder "$dmgroot" -volname "Soft Viet Studio 2.5.3" -format UDZO -fs HFS+ "$output/SoftViet-Studio-2.5.3-macOS.dmg"
-hdiutil verify "$output/SoftViet-Studio-2.5.3-macOS.dmg"
-(cd "$output" && shasum -a 256 SoftViet-Studio-2.5.3-macOS.dmg > SHA256SUMS-macOS.txt)
+hdiutil create -srcfolder "$dmgroot" -volname "Soft Viet Studio 2.6.3" -format UDZO -fs HFS+ "$output/SoftViet-Studio-2.6.3-macOS.dmg"
+hdiutil verify "$output/SoftViet-Studio-2.6.3-macOS.dmg"
+(cd "$output" && shasum -a 256 SoftViet-Studio-2.6.3-macOS.dmg > SHA256SUMS-macOS.txt)

@@ -1,5 +1,13 @@
 # Nhật ký phiên bản
 
+## 2.6.3 — 28/12/2026
+
+- Kiểm tra bản phát hành mới từ GitHub khi mở, tùy chọn tắt, thông báo và mở trang phát hành thủ công.
+- 2.6.2: dialog Giới thiệu, Donate tự nguyện với QR tác giả.
+- 2.6.1: giao diện dark/light, thanh thao tác cố định, lọc giọng, xem trước TXT.
+- 2.6.0: nhập TXT tới 2 triệu ký tự, checkpoint, ghép một WAV/FLAC; giữ lịch sử và thư viện.
+- Bộ cài Windows/macOS được đồng bộ phiên bản, nguồn và manifest.
+
 ## 2.5.3 — 27/12/2026
 
 - Thanh tiến trình toàn ứng dụng, đo từ các đoạn đã xử lý; hiển thị số đoạn, thời gian đã chạy và thời gian còn lại ước tính.

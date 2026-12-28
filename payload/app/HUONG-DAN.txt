@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.6.0
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.6.3
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.6.0 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.6.3 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS
@@ -71,3 +71,6 @@ TIẾN TRÌNH AUDIO: Theo dõi số đoạn, phần trăm, thời gian và ướ
 
 TẠO AUDIO TỪ TXT DÀI
 Chọn Mở TXT, file UTF-8 hoặc UTF-16 BOM, tối đa 2.000.000 ký tự/8 MB. Chọn giọng, tốc độ và WAV hoặc FLAC (khuyên dùng cho sách dài). Bấm Tạo / tiếp tục TXT. Dừng giữa chừng và chọn lại cùng file, giọng, tùy chọn và thư mục đầu ra để tiếp tục từ các đoạn đã lưu. Chỉ xuất một audio, không xuất TXT/JSON kèm theo. File WAV chuẩn tối đa 4 GiB; nếu vượt, chọn FLAC và tiếp tục. Các đoạn tạm được dọn sau khi ghép thành công.
+
+GIAO DIỆN & CẬP NHẬT
+Chọn sáng/tối, Giới thiệu có kiểm tra bản mới, có thể tắt kiểm tra tự động. Chỉ mở trang GitHub Releases khi người dùng chọn. Không tự tải hoặc cài bản mới. Nút Donate hoàn toàn tự nguyện.
