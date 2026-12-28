@@ -85,6 +85,12 @@ class StudioHistoryMixin:
                 continue
             self.rows[ident] = row
             stamp = datetime.fromisoformat(row["created"]).strftime("%d/%m/%Y %H:%M")
-            self.tree.insert("", "end", iid=ident, values=(stamp, row["voice_label"], f"{row['seconds']:.1f} s", format_speed(row), ident))
+            self.tree.insert("", "end", iid=ident, tags=("odd" if len(self.rows)%2 else "even",), values=(stamp, row["voice_label"], f"{row['seconds']:.1f} s", format_speed(row), ident))
         if current and current[0] in self.rows:
             self.tree.selection_set(current[0])
+        if hasattr(self,"history_count"):
+            self.history_count.set(f"{len(self.rows)} audio")
+            if self.rows:self.history_empty.place_forget()
+            else:
+                self.history_empty.configure(text="Không có kết quả phù hợp." if entries else "Chưa có audio.\nTạo giọng đọc để bắt đầu.")
+                self.history_empty.place(relx=.5,rely=.48,anchor="center")

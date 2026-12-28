@@ -26,7 +26,7 @@ class StudioCatalogMixin:
             if english:
                 self.active_voice="kokoro:"+str(self.english_pref.get("voice","af_heart"))
         self.region_combo.configure(values=(ALL,"Anh-Mỹ","Anh-Anh") if english else (ALL,*REGIONS))
-        self.featured_check.configure(text="Chỉ giọng yêu thích" if english else "Chỉ giọng đề xuất / yêu thích")
+        self.featured_check.configure(text="Chỉ yêu thích" if english else "Đề xuất / yêu thích")
         self.favorite_btn.configure(state="normal" if english else "disabled")
         self.quality_combo.configure(state="disabled" if english else "readonly")
         self.style_combo.configure(state="readonly")
@@ -191,6 +191,7 @@ class StudioCatalogMixin:
             self.library_rows={r["id"]:r for r in rows}
             self.lib_tree.delete(*self.lib_tree.get_children())
             self.custom_voices=[]
+            displayed=0
             for row in rows:
                 source_path=self.library.path(row["filename"])
                 available=bool(source_path and source_path.is_file())
@@ -201,7 +202,7 @@ class StudioCatalogMixin:
                 if row["archived"] and not self.include_archived.get():
                     continue
                 state="Đã ẩn" if row["archived"] else "Sẵn sàng" if available else "Thiếu mẫu"
-                self.lib_tree.insert("","end",iid=row["id"],values=(row["name"],row["gender"],row["region"],
+                self.lib_tree.insert("","end",iid=row["id"],tags=("odd" if displayed%2 else "even",),values=(row["name"],row["gender"],row["region"],
                                      row["style"],f"{row['seconds']:.1f}s",state))
             if before and self.lib_tree.exists(before[0]):
                 self.lib_tree.selection_set(before[0])

@@ -75,13 +75,26 @@ class StudioIntegration(TestCase):
         self.app.editor.insert("1.0",value)
         self.app.editor.edit_modified(True)
         self.app.count_text()
+    def test_theme_persistence_and_native_controls(self):
+        import json
+        app=self.app
+        self.assertEqual(app.theme_name,"dark")
+        app.toggle_theme()
+        self.assertEqual(app.theme_name,"light")
+        self.assertEqual(app.theme_preference(),"light")
+        self.assertEqual(app.editor.cget("background"),app.PALETTES["light"]["field"])
+        self.assertTrue(app.generate.winfo_manager())
+        app.toggle_theme()
+        self.assertEqual(json.loads((self.folder/"studio-ui.json").read_text())["theme"],"dark")
+        self.assertEqual(app.theme_name,"dark")
+
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.6.0")
-        self.assertIn("2.6.0",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.6.1")
+        self.assertIn("2.6.1",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
         with patch("tkinter.messagebox.showinfo") as info:
             self.app.about()
-            self.assertIn("2.6.0",info.call_args.args[1])
+            self.assertIn("2.6.1",info.call_args.args[1])
         self.text("Xin chao")
         self.app.speed.set("1.50")
         self.assertEqual(self.app.render(),"break")

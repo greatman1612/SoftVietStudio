@@ -67,7 +67,7 @@ class Studio(StudioLayoutMixin, StudioCatalogMixin, StudioHistoryMixin, StudioSy
         self.last_label = tk.StringVar()
         self.counter = tk.StringVar(value=f"0 / {MAX_JOB_CHARS:,} ký tự".replace(",", "."))
         self.file_text = None
-        self.file_name = tk.StringVar(value="Chưa chọn TXT")
+        self.file_name = tk.StringVar(value="Chưa chọn TXT · Ctrl+O để nhập")
         self.file_format = tk.StringVar(value="FLAC")
         self.count_voices = tk.StringVar()
         self.init_ui()

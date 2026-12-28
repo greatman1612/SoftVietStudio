@@ -41,6 +41,10 @@ class StudioSynthesisMixin:
         available=self.english_ready if self.mode.get()==ENGLISH else bool(self.engine)
         self.generate.configure(state="normal" if available and idle and usable and has_text else "disabled")
         self.generate.configure(text="Tạo / tiếp tục TXT" if self.file_text is not None else "Tạo audio")
+        if hasattr(self,"import_btn"):
+            self.import_btn.configure(state="normal" if idle else "disabled")
+            self.clear_file_btn.configure(state="normal" if idle and self.file_text is not None else "disabled")
+            self.file_format_combo.configure(state="readonly" if idle and self.file_text is not None else "disabled")
         self.cancel_btn.configure(state="normal" if self.busy=="render" and self.render_phase not in ("publish", "history") and not self.render_cancel.is_set() else "disabled")
         self.preview_btn.configure(state="normal" if available and idle and usable else "disabled")
         if self.mode.get()==ENGLISH and not self.english_ready and idle:
