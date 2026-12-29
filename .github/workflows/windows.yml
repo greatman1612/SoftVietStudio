@@ -64,7 +64,7 @@ jobs:
         run: |
           & .\installer\build.ps1
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
-          $exe = Get-Item .\dist\SoftViet-Studio-Setup-2.6.3.exe
+          $exe = Get-Item .\dist\SoftViet-Studio-Setup-2.6.4.exe
           $tmp = Join-Path $env:RUNNER_TEMP ('softviet-verify-' + [guid]::NewGuid().ToString('N'))
           $p = Start-Process -FilePath $exe.FullName -ArgumentList ('--self-test "' + $tmp + '"') -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer self-test failed: $($p.ExitCode)" }
@@ -74,14 +74,37 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Installer transaction self-test failed: $($p.ExitCode)" }
           Get-ChildItem $txn -Filter '*.txt' | Get-Content
           Get-FileHash -Algorithm SHA256 $exe.FullName
+      - name: Verify official Python ZIP and two isolated Windows runtimes
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path .\dist\SoftViet-Studio-Setup-2.6.4.exe).Path
+          $archive = Join-Path $env:RUNNER_TEMP 'python-3.13.17-amd64.zip'
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'b26ca4b4ee51e157836049934d2b8eabd55939be296f3130254251b6df96ec2f') { throw 'Python ZIP hash mismatch' }
+          # A preinstalled Python already exists on this CI host; the installer must never use it or modify it.
+          $regBefore = (Get-ItemProperty 'HKCU:\Software\Python\PythonCore\3.13\InstallPath' -ErrorAction SilentlyContinue | Out-String)
+          $pathBefore = [Environment]::GetEnvironmentVariable('Path','User')
+          foreach ($name in @('SV runtime plain','SV Truyện có dấu')) {
+            $dst = Join-Path $env:RUNNER_TEMP ($name + ' ' + [guid]::NewGuid().ToString('N').Substring(0,8))
+            $proc = Start-Process -FilePath $exe -ArgumentList @('--runtime-self-test', ('"' + $archive + '"'), ('"' + $dst + '"')) -WindowStyle Hidden -Wait -PassThru
+            Get-Content (Join-Path $dst 'runtime-self-test.txt')
+            if ($proc.ExitCode -ne 0) { throw "Isolated runtime test failed: $($proc.ExitCode)" }
+          }
+          $bad = Join-Path $env:RUNNER_TEMP 'bad-python.zip'
+          Set-Content -LiteralPath $bad -Value 'not a valid Python archive'
+          $dst = Join-Path $env:RUNNER_TEMP ('SV-corrupt-' + [guid]::NewGuid().ToString('N'))
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--runtime-self-test', ('"' + $bad + '"'), ('"' + $dst + '"')) -WindowStyle Hidden -Wait -PassThru
+          if ($proc.ExitCode -ne 3 -or (Test-Path (Join-Path $dst 'runtime'))) { throw 'Corrupt archive was not rejected before extraction' }
+          if ($regBefore -ne (Get-ItemProperty 'HKCU:\Software\Python\PythonCore\3.13\InstallPath' -ErrorAction SilentlyContinue | Out-String) -or $pathBefore -ne [Environment]::GetEnvironmentVariable('Path','User')) { throw 'Python setup changed registry or user PATH' }
+
       - name: Publish CI installer artifact (unsigned; not a release)
         uses: actions/upload-artifact@v4
         with:
-          name: windows-2.6.3-ci-installer
+          name: windows-2.6.4-ci-installer
           path: |
-            dist/SoftViet-Studio-Setup-2.6.3.exe
-            dist/SoftViet-Studio-2.6.3.zip
-            dist/SHA256SUMS-Windows-2.6.3.txt
+            dist/SoftViet-Studio-Setup-2.6.4.exe
+            dist/SoftViet-Studio-2.6.4.zip
+            dist/SHA256SUMS-Windows-2.6.4.txt
           if-no-files-found: error
           retention-days: 7
 

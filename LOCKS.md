@@ -22,3 +22,9 @@ pip check, thử CPU không torch, GPU tương thích CUDA, model thực tế of
 và clone bằng mẫu tạo từ preset công khai. Cần cập nhật các lock, manifest
 payload, test và số phiên bản cùng nhau, không chỉ sửa pin riêng lẻ.
 Không commit model, venv, token, dữ liệu hoặc nhật ký riêng của khách hàng.
+
+## Windows CPython runtime từ 2.6.4
+
+- URL chính thức: `https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.zip`
+- SHA-256 từ `https://www.python.org/ftp/python/3.13.17/windows-3.13.17.json`: `b26ca4b4ee51e157836049934d2b8eabd55939be296f3130254251b6df96ec2f` (31.162.518 bytes).
+- Đây là ZIP đầy đủ dành cho Python Install Manager, không phải bản embeddable; kiểm tra thực tế `tkinter.Tcl()`, `ensurepip`, `venv`, `pip` và runtime của venv mới.

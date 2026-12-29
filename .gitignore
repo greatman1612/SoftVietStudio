@@ -12,3 +12,6 @@ voice-previews/
 .env*
 installer/payload.zip
 dist/
+
+python-3.13.17-amd64-qa.zip
+QA-runtime-*/
