@@ -15,3 +15,4 @@ dist/
 
 python-3.13.17-amd64-qa.zip
 QA-runtime-*/
+QA-runtime-bad.zip

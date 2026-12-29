@@ -52,4 +52,3 @@ jobs:
         run: |
           set -euo pipefail
           gh release create v2.6.4 release-assets/* --verify-tag --latest --title 'Soft Việt Studio 2.6.4' --notes-file RELEASE-NOTES-2.6.4.md
-
