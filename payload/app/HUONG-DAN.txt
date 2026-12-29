@@ -1,8 +1,8 @@
-SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.6.3
+SOFT VIỆT DIGITAL – SOFT VIỆT STUDIO 2.6.4
 Chuyên cung cấp giải pháp số và chuyển đổi số cho doanh nghiệp.
 Website: https://softviet.vn | Zalo: 0972.555.414
 
-SOFT VIỆT STUDIO 2.6.3 – SOFT VIỆT DIGITAL
+SOFT VIỆT STUDIO 2.6.4 – SOFT VIỆT DIGITAL
 Giao diện desktop tùy chỉnh độc lập, dựa trên VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo.
 Không phải ứng dụng chính thức của tác giả VieNeu-TTS.
 Bản quyền và mã nguồn engine: https://github.com/pnnbao97/VieNeu-TTS

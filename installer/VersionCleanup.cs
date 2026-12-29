@@ -66,7 +66,7 @@ namespace SoftVietSetup {
    }
    return true;
   }
-  static void AddStateRefs(Dictionary<string,object> obj,List<string> refs){foreach(string key in new[]{"release_dir","app","python","kokoro_data_dir","data_dir"}){string val=Get(obj,key);if(!String.IsNullOrWhiteSpace(val))refs.Add(Full(val));}}
+  static void AddStateRefs(Dictionary<string,object> obj,List<string> refs){foreach(string key in new[]{"release_dir","app","python","python_runtime","kokoro_data_dir","data_dir"}){string val=Get(obj,key);if(!String.IsNullOrWhiteSpace(val))refs.Add(Full(val));}}
   static string ConfigPath(string raw,string source){
    // CPython 3.13 records absolute Windows paths, optionally quoted. Never infer a
    // relative/short path, interpolate environment variables, or resolve a linked alias.

@@ -1,7 +1,7 @@
-# Cài đặt và nâng cấp Soft Việt Studio 2.6.3
+# Cài đặt và nâng cấp Soft Việt Studio 2.6.4
 
 **Tải bản ổn định:** [GitHub Releases](https://github.com/greatman1612/SoftVietStudio/releases/latest) → Assets.
-Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.6.3 chưa được phát hành, hãy dùng
+Chọn đúng gói hệ điều hành và phiên bản. Nếu 2.6.4 chưa được phát hành, hãy dùng
 bản ổn định mới nhất đã công bố. Không dùng tệp từ nhánh phát triển hoặc CI.
 
 **macOS:** chọn DMG và tệp SHA-256 tương ứng trong Assets, xem [hướng dẫn
@@ -10,10 +10,10 @@ Các bước EXE bên dưới dành cho Windows.
 
 1. Tải ZIP Windows cùng tệp SHA-256 của phiên bản đã chọn. Giải nén, rồi đối
    chiếu chuỗi SHA-256 công bố với kết quả PowerShell của tệp EXE và, nếu có,
-   tệp ZIP. Ví dụ cho 2.6.3:
+   tệp ZIP. Ví dụ cho 2.6.4:
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.6.3.exe
+   Get-FileHash -Algorithm SHA256 .\SoftViet-Studio-Setup-2.6.4.exe
    ```
 
    Thay tên tệp theo phiên bản thực tế. Bộ cài chưa có chữ ký số thương mại;
@@ -44,6 +44,12 @@ Các bước EXE bên dưới dành cho Windows.
 8. Nếu có lỗi, ghi lại đường dẫn log setup-*.log, cấu hình máy, chế độ CPU/GPU
    và gửi hỗ trợ. Không gửi file giọng, dữ liệu riêng hoặc khóa tài khoản nếu
    không cần thiết. Không xóa các phiên bản đang dùng trước khi có bản thay thế.
+
+## Xử lý lỗi “Không khởi chạy được Python đã cài” ở bản 2.6.3
+
+- Dùng bộ cài 2.6.4 đã xác minh, đóng Studio và sao lưu `data`. Chọn đúng thư mục cài đặt cũ nếu nâng cấp; không cần đổi tên thư mục hoặc chuyển GPU sang CPU để xử lý lỗi Python.
+- Bộ cài mới giải nén Python riêng từ gói ZIP chính thức, kể cả máy đã cài Python hoặc còn thông tin đăng ký cũ. Không gỡ Python đã có và không sửa PATH của Windows.
+- Nếu vẫn lỗi, gửi đúng tệp `setup-*.log` mới; nhật ký chứa kết quả kiểm tra Python. Không xóa dữ liệu hay phiên bản cũ, không tắt antivirus/SmartScreen.
 
 ## Dọn phiên bản Windows cũ (không bắt buộc)
 

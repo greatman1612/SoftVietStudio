@@ -1,5 +1,12 @@
 # Nhật ký phiên bản
 
+## 2.6.4 — 29/12/2026 (hotfix bộ cài Windows)
+
+- Thay cơ chế gọi bộ cài MSI/EXE Python bằng ZIP CPython 3.13.17 x64 đầy đủ chính thức, khóa SHA-256. Không phụ thuộc registry, Python hệ thống hay thư mục cài trước.
+- Xác minh Python, Tcl/Tk, venv và pip; xác minh venv mới thực sự dùng runtime riêng. Nhật ký ghi rõ mã lỗi và stderr nếu không chạy được.
+- Giữ môi trường bản đang dùng và thư mục data, chỉ kích hoạt sau kiểm thử như trước. Không gỡ Python hệ thống, không thay đổi PATH; không yêu cầu chuyển CPU/GPU vì lỗi Python.
+- Thêm kiểm thử ZIP thật trên thư mục có dấu và không dấu, ZIP sai hash và bảo toàn cấu hình Python hệ thống.
+
 ## 2.6.3 — 28/12/2026
 
 - Kiểm tra bản phát hành mới từ GitHub khi mở, tùy chọn tắt, thông báo và mở trang phát hành thủ công.

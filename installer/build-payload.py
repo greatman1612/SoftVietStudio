@@ -1,10 +1,10 @@
-"""Deterministic, explicit installer payload for Soft Việt Studio 2.6.3."""
+"""Deterministic, explicit installer payload for Soft Việt Studio 2.6.4."""
 from pathlib import Path
 import zipfile, hashlib, json, sys, os, uuid
 
 root = Path(__file__).resolve().parent.parent
 source = root / "payload" / "app"
-VERSION = "2.6.3"
+VERSION = "2.6.4"
 FIXED_DATE = (2026, 12, 27, 0, 0, 0)
 
 

@@ -120,8 +120,8 @@ class StudioIntegration(TestCase):
         self.root.update()
 
     def test_public_entrypoint_layout_and_local_history(self):
-        self.assertEqual(STUDIO_VERSION,"2.6.3")
-        self.assertIn("2.6.3",self.root.title())
+        self.assertEqual(STUDIO_VERSION,"2.6.4")
+        self.assertIn("2.6.4",self.root.title())
         self.assertEqual(self.root.state(),"withdrawn")
         self.app.about()
         self.assertTrue(self.app.about_dialog.winfo_exists())

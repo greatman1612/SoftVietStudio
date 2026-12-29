@@ -64,9 +64,9 @@ jobs:
           bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/install.command" --headless
           candidate="$(cat "$SOFTVIET_HOME/current")"
           test -x "$candidate/venv/bin/python"
-          test "$(cat "$candidate/version")" = 2.6.3-macos
+          test "$(cat "$candidate/version")" = 2.6.4-macos
           test -f "$candidate/.softviet-owned.json"
-          "$candidate/venv/bin/python" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["verified"] is True and d["release"] == "2.6.3"' "$candidate/.softviet-owned.json"
+          "$candidate/venv/bin/python" -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["verified"] is True and d["release"] == "2.6.4"' "$candidate/.softviet-owned.json"
           bash "$RUNNER_TEMP/softviet-dist/Soft Viet Studio.app/Contents/Resources/maintenance.command"
           test "$(cat "$SOFTVIET_HOME/current")" = "$candidate"
           test -f "$candidate/.softviet-owned.json"
@@ -91,7 +91,7 @@ jobs:
         with:
           name: softviet-macos-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.6.3-macOS.dmg
+            ${{ runner.temp }}/softviet-dist/SoftViet-Studio-2.6.4-macOS.dmg
             ${{ runner.temp }}/softviet-dist/SHA256SUMS-macOS.txt
           if-no-files-found: error
           retention-days: 14

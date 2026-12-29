@@ -1,0 +1,54 @@
+name: Publish verified Soft Việt Studio release
+on:
+  push:
+    tags: ['v2.6.4']
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  macos:
+    uses: ./.github/workflows/macos.yml
+  publish:
+    if: github.ref == 'refs/tags/v2.6.4'
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-2.6.4-ci-installer
+          path: verified/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: softviet-macos-arm64
+          path: verified/arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: softviet-macos-x86_64
+          path: verified/x86_64
+      - name: Verify artifacts and stage exact release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir release-assets
+          (cd verified/windows && sha256sum -c SHA256SUMS-Windows-2.6.4.txt)
+          for f in SoftViet-Studio-Setup-2.6.4.exe SoftViet-Studio-2.6.4.zip SHA256SUMS-Windows-2.6.4.txt; do
+            cp "verified/windows/$f" "release-assets/$f"
+          done
+          for arch in arm64 x86_64; do
+            (cd "verified/$arch" && sha256sum -c SHA256SUMS-macOS.txt)
+            cp "verified/$arch/SoftViet-Studio-2.6.4-macOS.dmg" "release-assets/SoftViet-Studio-2.6.4-macOS-$arch.dmg"
+          done
+          (cd release-assets && sha256sum SoftViet-Studio-2.6.4-macOS-arm64.dmg SoftViet-Studio-2.6.4-macOS-x86_64.dmg > SHA256SUMS-macOS.txt && sha256sum -c SHA256SUMS-macOS.txt)
+          test "$(find release-assets -maxdepth 1 -type f | wc -l)" -eq 6
+      - name: Publish version with all six verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v2.6.4 release-assets/* --verify-tag --latest --title 'Soft Việt Studio 2.6.4' --notes-file RELEASE-NOTES-2.6.4.md

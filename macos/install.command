@@ -29,7 +29,7 @@ exec > >(tee -a "$log") 2>&1
 trap 'echo "Cài chưa hoàn tất. Bản đang dùng và dữ liệu cũ được giữ. Nhật ký: $log"' ERR
 disk_kb="$(df -Pk "$root" | awk 'END {print $4}')"
 [[ "$disk_kb" -ge 8388608 ]] || { echo "Cần ít nhất 8 GiB trống để cài phiên bản mới."; exit 1; }
-echo "Soft Việt Studio 2.6.3 macOS · $arch · CPU ONNX"
+echo "Soft Việt Studio 2.6.4 macOS · $arch · CPU ONNX"
 echo "RAM: $(/usr/sbin/sysctl -n hw.memsize) bytes. Nhật ký: $log"
 english="${SOFTVIET_INSTALL_ENGLISH:-}"
 if [[ -z "$english" && "$headless" == 0 ]]; then
@@ -37,7 +37,7 @@ if [[ -z "$english" && "$headless" == 0 ]]; then
  [[ "$english" == "Cài cả tiếng Anh" ]] && english=1 || english=0
 fi
 english="${english:-0}"
-candidate="$(mktemp -d "$root/versions/2.6.3-${arch}-XXXXXXXX")"
+candidate="$(mktemp -d "$root/versions/2.6.4-${arch}-XXXXXXXX")"
 case "$candidate" in "$root/versions/"*) ;; *) echo "Đường dẫn cài không hợp lệ"; exit 1;; esac
 cp -R "$resources/app" "$candidate/app"
 cp "$resources/maintenance.py" "$candidate/maintenance.py"
@@ -89,8 +89,8 @@ if [[ "$kokoro" == "$candidate/kokoro-unavailable" && "$english" == 1 ]]; then
  fi
 fi
 printf '%s\n' "$kokoro" > "$candidate/kokoro-path"
-printf '%s\n' '2.6.3-macos' > "$candidate/version"
-printf '{"schema":1,"product":"vn.softviet.studio","release":"2.6.3","arch":"%s","name":"%s","verified":true}\n' "$arch" "$(basename "$candidate")" > "$candidate/.softviet-owned.json"
+printf '%s\n' '2.6.4-macos' > "$candidate/version"
+printf '{"schema":1,"product":"vn.softviet.studio","release":"2.6.4","arch":"%s","name":"%s","verified":true}\n' "$arch" "$(basename "$candidate")" > "$candidate/.softviet-owned.json"
 # Keep the previous verified installation available for manual rollback and maintenance.
 # Updating the previous pointer before the atomic current switch is conservative on interruption:
 # if activation is interrupted, both pointers may still refer to the old current.

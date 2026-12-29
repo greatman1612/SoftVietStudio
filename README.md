@@ -1,4 +1,4 @@
-# Soft Việt Studio 2.6.3
+# Soft Việt Studio 2.6.4
 
 **Soft Việt Digital · Giải pháp số và chuyển đổi số cho doanh nghiệp.**
 
@@ -15,10 +15,14 @@ tài khoản hay API key.
 
 Tải tệp kiểm tra SHA-256 tương ứng với gói và phiên bản bạn chọn. Trang Releases
 là nơi phát hành chính thức; mã nguồn trên nhánh đang phát triển và tệp CI không
-phải bộ cài phát hành. Nếu phiên bản 2.6.3 chưa xuất hiện tại Releases, hãy dùng
+phải bộ cài phát hành. Nếu phiên bản 2.6.4 chưa xuất hiện tại Releases, hãy dùng
 bản ổn định đã công bố. Không tải bộ cài từ liên kết lạ, không vô hiệu hóa
 SmartScreen, antivirus hoặc các tính năng bảo mật của hệ điều hành. Bản Windows
 chưa có chữ ký mã thương mại. Không cài bản 2.4.0 vì lỗi phụ thuộc đã xác nhận.
+
+## Bản sửa cài đặt Windows 2.6.4
+
+Runtime Python chính thức được giải nén trực tiếp từ ZIP đầy đủ CPython 3.13.17 x64, kiểm tra SHA-256 và tạo môi trường riêng. Không gọi bộ cài Python MSI, không thay đổi Python hệ thống/PATH. Xử lý trường hợp bộ cài 2.6.3 không khởi chạy được Python sau khi cập nhật. Giữ dữ liệu và bản cũ cho đến khi bản mới được kiểm thử và kích hoạt.
 
 ## Bộ cài macOS
 
